@@ -7,28 +7,39 @@ const VALID_CODE_PREFIX = "CUTGO-";
 const SITE_URL = "www.cutgo.org";
 
 // ─── DESIGN TOKENS ────────────────────────────────────────────
-const SANS = "'Inter','Helvetica Neue','Arial',sans-serif";
-const MONO = "'Courier New',monospace";
-const BG    = "#0A0A0C";
-const CARD  = "#141416";
-const CARD2 = "#1C1C1E";
-const BORDER = "rgba(255,255,255,0.07)";
-const MUTED  = "rgba(255,255,255,0.35)";
-const TEXT   = "#F0F0F6";
+// Thème actif : ?theme=nuit|papier|brutal dans l'adresse (mémorisé sur l'appareil)
+const THEMES = {
+  nuit:   { sans:"'Inter','Helvetica Neue',Arial,sans-serif", mono:"'JetBrains Mono','Courier New',monospace", bg:"#0B0B0D", card:"#17171B", card2:"#1F1F24", border:"rgba(255,255,255,0.12)", muted:"#A9A9B3", text:"#F4F4F6", sub:"#D6D6DC", dim:"#9A9AA4", tint:"rgba(255,255,255,0.06)", ph:"#8A8A94", on:"#000000", onsub:"rgba(0,0,0,0.65)", overlay:"rgba(0,0,0,.9)", maxLs:1.5, square:false, remap:{} },
+  papier: { sans:"'Inter','Helvetica Neue',Arial,sans-serif", mono:"'JetBrains Mono','Courier New',monospace", bg:"#F4F2EC", card:"#FFFFFF", card2:"#F0EDE6", border:"#DDD9CF", muted:"#55555C", text:"#17171A", sub:"#33333A", dim:"#5E5E66", tint:"rgba(0,0,0,0.05)", ph:"#7A7A82", on:"#FFFFFF", onsub:"rgba(255,255,255,0.82)", overlay:"rgba(20,20,20,.55)", maxLs:1, square:false,
+            remap:{"#FF2D55":"#B0002A","#FF453A":"#B0002A","#FF6961":"#B0002A","#FFD60A":"#7A5200","#997700":"#7A5200","#0A84FF":"#0050B3","#30D158":"#1C7A3A","#BF5AF2":"#7A2FA8","#C084FC":"#7A2FA8","#FF9500":"#A04A00","#32ADE6":"#006A8E","#FF2D9C":"#A3005A"} },
+  brutal: { sans:"'Inter','Helvetica Neue',Arial,sans-serif", mono:"'Space Grotesk','Inter',sans-serif", bg:"#000000", card:"#000000", card2:"#111111", border:"#FFFFFF", muted:"#C8C8C8", text:"#FFFFFF", sub:"#E6E6E6", dim:"#BDBDBD", tint:"rgba(255,255,255,0.08)", ph:"#9A9A9A", on:"#000000", onsub:"rgba(0,0,0,0.7)", overlay:"rgba(0,0,0,.95)", maxLs:0.5, square:true, remap:{} },
+};
+const THEME_ID = (()=>{ try{
+  const q=new URLSearchParams(window.location.search).get("theme");
+  if(q&&THEMES[q]){ localStorage.setItem("cg_theme",q); return q; }
+  const s=localStorage.getItem("cg_theme"); if(s&&THEMES[s]) return s;
+}catch(e){} return "nuit"; })();
+const TH = THEMES[THEME_ID];
+const P  = (c)=> TH.remap[c.toUpperCase()]||c;          // couleur adaptée au thème
+const FS = (n)=> n<=9?11:12;                              // tailles minimales lisibles
+const LSP = (n)=> Math.min(n,TH.maxLs);                    // espacement des lettres
+const RD = (n)=> TH.square?0:n;                           // coins
+const SANS=TH.sans, MONO=TH.mono, BG=TH.bg, CARD=TH.card, CARD2=TH.card2, BORDER=TH.border, MUTED=TH.muted, TEXT=TH.text;
+const SUB=TH.sub, DIM=TH.dim, TINT=TH.tint, PH=TH.ph, ON=TH.on, ONSUB=TH.onsub, OVERLAY=TH.overlay;
 
 // ─── MODULES ──────────────────────────────────────────────────
 const BASE_MODULES = [
-  { id:"LOVE",     label:"LOVE",     icon:"♡", color:"#FF2D55", desc:"Relations & émotions" },
-  { id:"MONEY",    label:"MONEY",    icon:"◈", color:"#FFD60A", desc:"Décisions financières" },
-  { id:"BUSINESS", label:"BUSINESS", icon:"⬡", color:"#0A84FF", desc:"Décisions entrepreneuriales" },
-  { id:"CREATOR",  label:"CREATOR",  icon:"▲", color:"#30D158", desc:"Création de contenu" },
-  { id:"CAREER",   label:"CAREER",   icon:"◆", color:"#BF5AF2", desc:"Décisions professionnelles" },
+  { id:"LOVE",     label:"LOVE",     icon:"♡", color:P("#FF2D55"), desc:"Relations & émotions" },
+  { id:"MONEY",    label:"MONEY",    icon:"◈", color:P("#FFD60A"), desc:"Décisions financières" },
+  { id:"BUSINESS", label:"BUSINESS", icon:"⬡", color:P("#0A84FF"), desc:"Décisions entrepreneuriales" },
+  { id:"CREATOR",  label:"CREATOR",  icon:"▲", color:P("#30D158"), desc:"Création de contenu" },
+  { id:"CAREER",   label:"CAREER",   icon:"◆", color:P("#BF5AF2"), desc:"Décisions professionnelles" },
 ];
 
 const EXCLUSIVE_MODES = [
-  { id:"URGENCE",     label:"MODE URGENCE",     icon:"◈", color:"#FF9500", desc:"Verdict en 10 secondes",       clubOnly:true },
-  { id:"HIGH_RISK",   label:"MODE HIGH RISK",   icon:"◬", color:"#32ADE6", desc:"Analyse des risques extrêmes", clubOnly:true },
-  { id:"MANIPULATION",label:"MODE MANIPULATION",icon:"◉", color:"#FF2D9C", desc:"Détecte si on te manipule",    clubOnly:true },
+  { id:"URGENCE",     label:"MODE URGENCE",     icon:"◈", color:P("#FF9500"), desc:"Verdict en 10 secondes",       clubOnly:true },
+  { id:"HIGH_RISK",   label:"MODE HIGH RISK",   icon:"◬", color:P("#32ADE6"), desc:"Analyse des risques extrêmes", clubOnly:true },
+  { id:"MANIPULATION",label:"MODE MANIPULATION",icon:"◉", color:P("#FF2D9C"), desc:"Détecte si on te manipule",    clubOnly:true },
 ];
 
 const ALL_MODULES = [...BASE_MODULES, ...EXCLUSIVE_MODES];
@@ -98,8 +109,8 @@ const DEMO = {
 const API_ERREUR = "Erreur. Ta saisie est conservée : réessaie.";
 
 // ─── COULEURS ─────────────────────────────────────────────────
-const VC = { QUITTE:"#FF453A","PRENDS DU RECUL":"#FFD60A",RESTE:"#30D158",REFUSE:"#FF453A",ATTENDS:"#FFD60A",INVESTIS:"#30D158",STOP:"#FF453A",TEST:"#FFD60A",LANCE:"#30D158",OPTIMISE:"#FFD60A",PUBLIE:"#30D158","PRÉPARE":"#FFD60A",ACCEPTE:"#30D158",GO:"#30D158",DANGER:"#FF453A","RISQUE MODÉRÉ":"#FFD60A",ACCEPTABLE:"#30D158","MANIPULATION DÉTECTÉE":"#FF453A",SUSPECT:"#FFD60A",SAIN:"#30D158" };
-const SC = { SAIN:"#30D158",INSTABLE:"#FFD60A",TOXIQUE:"#FF453A",RENTABLE:"#30D158","RISQUÉ":"#FFD60A",MAUVAIS:"#FF453A",SCALABLE:"#30D158",FAIBLE:"#FF453A","À TESTER":"#FFD60A",VIRAL:"#30D158",MOYEN:"#FFD60A",INVISIBLE:"#FF453A","ÉVOLUTIF":"#30D158",STABLE:"#FFD60A","BLOQUÉ":"#FF453A",CRITIQUE:"#FF453A",URGENT:"#FFD60A",DANGER:"#FF453A",ATTENTION:"#FFD60A",OK:"#30D158",SUSPECT:"#FFD60A" };
+const VC = { QUITTE:P("#FF453A"),"PRENDS DU RECUL":P("#FFD60A"),RESTE:P("#30D158"),REFUSE:P("#FF453A"),ATTENDS:P("#FFD60A"),INVESTIS:P("#30D158"),STOP:P("#FF453A"),TEST:P("#FFD60A"),LANCE:P("#30D158"),OPTIMISE:P("#FFD60A"),PUBLIE:P("#30D158"),"PRÉPARE":P("#FFD60A"),ACCEPTE:P("#30D158"),GO:P("#30D158"),DANGER:P("#FF453A"),"RISQUE MODÉRÉ":P("#FFD60A"),ACCEPTABLE:P("#30D158"),"MANIPULATION DÉTECTÉE":P("#FF453A"),SUSPECT:P("#FFD60A"),SAIN:P("#30D158") };
+const SC = { SAIN:P("#30D158"),INSTABLE:P("#FFD60A"),TOXIQUE:P("#FF453A"),RENTABLE:P("#30D158"),"RISQUÉ":P("#FFD60A"),MAUVAIS:P("#FF453A"),SCALABLE:P("#30D158"),FAIBLE:P("#FF453A"),"À TESTER":P("#FFD60A"),VIRAL:P("#30D158"),MOYEN:P("#FFD60A"),INVISIBLE:P("#FF453A"),"ÉVOLUTIF":P("#30D158"),STABLE:P("#FFD60A"),"BLOQUÉ":P("#FF453A"),CRITIQUE:P("#FF453A"),URGENT:P("#FFD60A"),DANGER:P("#FF453A"),ATTENTION:P("#FFD60A"),OK:P("#30D158"),SUSPECT:P("#FFD60A") };
 
 // ─── STORAGE ──────────────────────────────────────────────────
 const LS = { get:(k,d)=>{ try{ const v=localStorage.getItem(k); return v!==null?JSON.parse(v):d; }catch(e){ return d; } }, set:(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} } };
@@ -132,7 +143,7 @@ const calcScore = (history)=>{
   const oui=avecSuivi.filter(h=>suivis[h.id]==="oui").length;
   const score=Math.round((oui/avecSuivi.length)*100);
   const niveau=score>=80?"LUCIDE":score>=50?"EN PROGRÈS":"BLOQUÉ";
-  const color=score>=80?"#30D158":score>=50?"#FFD60A":"#FF453A";
+  const color=score>=80?P("#30D158"):score>=50?P("#FFD60A"):P("#FF453A");
   return {score,niveau,color,oui,total:avecSuivi.length};
 };
 
@@ -155,55 +166,55 @@ const decShare = (s)=>{ try{ const b=s.replace(/-/g,"+").replace(/_/g,"/"); cons
 const buildShareLink = (mod,result)=>{ const enc=encShare({v:result.verdict,s:result.signal,a:result.action,ml:mod.label,mc:mod.color,mi:mod.icon}); return enc?`https://${SITE_URL}/#s/${enc}`:`https://${SITE_URL}`; };
 
 // ─── UI ATOMS ─────────────────────────────────────────────────
-const Lbl = ({children,color,mb=10})=> <div style={{fontFamily:MONO,fontSize:11,letterSpacing:4,color:color||MUTED,marginBottom:mb,textTransform:"uppercase"}}>{children}</div>;
-const Crd = ({children,accent,hi,style={}})=> <div style={{background:hi?`${accent}15`:CARD,border:`1px solid ${hi?`${accent}30`:BORDER}`,borderRadius:16,padding:"18px",...style}}>{children}</div>;
+const Lbl = ({children,color,mb=10})=> <div style={{fontFamily:MONO,fontSize:FS(11),letterSpacing:LSP(4),color:color||MUTED,marginBottom:mb,textTransform:"uppercase"}}>{children}</div>;
+const Crd = ({children,accent,hi,style={}})=> <div style={{background:hi?`${accent}15`:CARD,border:`1px solid ${hi?`${accent}30`:BORDER}`,borderRadius:RD(16),padding:"18px",...style}}>{children}</div>;
 
 // ─── MODAL SUIVI ─────────────────────────────────────────────
 function FollowupModal({ entry, total, current, onAnswer, onLater }) {
-  const vc = VC[entry.result?.verdict]||entry.mod?.color||"#F0F0F6";
+  const vc = VC[entry.result?.verdict]||entry.mod?.color||TEXT;
   const delai = delaiSuivi(entry.form?.urgence||"moyenne");
   const age = Math.floor((Date.now()-new Date(entry.date).getTime())/(1000*3600*24));
   return (
-    <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.93)",zIndex:300,display:"flex",alignItems:"center",justifyContent:"center",padding:20}}>
-      <div style={{maxWidth:440,width:"100%",background:"#0D0D0F",border:`1px solid ${BORDER}`,borderRadius:20,padding:"28px 24px"}}>
+    <div style={{position:"fixed",inset:0,background:OVERLAY,zIndex:300,display:"flex",alignItems:"center",justifyContent:"center",padding:20}}>
+      <div style={{maxWidth:440,width:"100%",background:CARD,border:`1px solid ${BORDER}`,borderRadius:RD(20),padding:"28px 24px"}}>
         {/* Barre progression */}
         <div style={{display:"flex",gap:4,marginBottom:20}}>
           {Array.from({length:total},(_,i)=>(
-            <div key={i} style={{flex:1,height:3,borderRadius:2,background:i<current?"#30D158":i===current?TEXT:CARD2,transition:"background .3s"}}/>
+            <div key={i} style={{flex:1,height:3,borderRadius:RD(2),background:i<current?P("#30D158"):i===current?TEXT:CARD2,transition:"background .3s"}}/>
           ))}
         </div>
-        <div style={{fontFamily:MONO,fontSize:10,letterSpacing:4,color:MUTED,marginBottom:6}}>SUIVI {delai} JOURS</div>
+        <div style={{fontFamily:MONO,fontSize:FS(10),letterSpacing:LSP(4),color:MUTED,marginBottom:6}}>SUIVI {delai} JOURS</div>
         <div style={{fontFamily:SANS,fontSize:17,fontWeight:700,color:TEXT,marginBottom:20,lineHeight:1.3}}>
           Tu avais pris une décision.<br/>Tu l'as mise en action ?
         </div>
         {/* Module + date */}
         <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:10}}>
-          <div style={{width:34,height:34,borderRadius:9,background:`${entry.mod?.color}20`,border:`1px solid ${entry.mod?.color}35`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:16}}>{entry.mod?.icon}</div>
-          <div style={{fontFamily:MONO,fontSize:10,letterSpacing:2,color:entry.mod?.color}}>{entry.mod?.label}</div>
-          <div style={{fontFamily:MONO,fontSize:9,color:"#333",marginLeft:"auto"}}>{age} jours plus tôt</div>
+          <div style={{width:34,height:34,borderRadius:RD(9),background:`${entry.mod?.color}20`,border:`1px solid ${entry.mod?.color}35`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:16}}>{entry.mod?.icon}</div>
+          <div style={{fontFamily:MONO,fontSize:FS(10),letterSpacing:LSP(2),color:entry.mod?.color}}>{entry.mod?.label}</div>
+          <div style={{fontFamily:MONO,fontSize:FS(9),color:DIM,marginLeft:"auto"}}>{age} jours plus tôt</div>
         </div>
         {/* Situation */}
-        <div style={{background:CARD2,border:`1px solid ${BORDER}`,borderRadius:12,padding:"12px 14px",marginBottom:10}}>
-          <div style={{fontFamily:MONO,fontSize:9,letterSpacing:3,color:MUTED,marginBottom:6}}>LA SITUATION</div>
+        <div style={{background:CARD2,border:`1px solid ${BORDER}`,borderRadius:RD(12),padding:"12px 14px",marginBottom:10}}>
+          <div style={{fontFamily:MONO,fontSize:FS(9),letterSpacing:LSP(3),color:MUTED,marginBottom:6}}>LA SITUATION</div>
           <div style={{fontFamily:SANS,fontSize:13,color:TEXT,lineHeight:1.5}}>{entry.form?.situation}</div>
         </div>
         {/* Verdict + Action */}
-        <div style={{background:`${vc}10`,border:`1px solid ${vc}25`,borderRadius:12,padding:"12px 14px",marginBottom:20}}>
+        <div style={{background:`${vc}10`,border:`1px solid ${vc}25`,borderRadius:RD(12),padding:"12px 14px",marginBottom:20}}>
           <div style={{display:"flex",alignItems:"baseline",gap:10,marginBottom:8}}>
-            <div style={{fontFamily:MONO,fontSize:9,letterSpacing:3,color:MUTED}}>VERDICT</div>
+            <div style={{fontFamily:MONO,fontSize:FS(9),letterSpacing:LSP(3),color:MUTED}}>VERDICT</div>
             <div style={{fontFamily:SANS,fontSize:22,fontWeight:800,color:vc,letterSpacing:-1}}>{entry.result?.verdict}</div>
           </div>
           <div style={{height:1,background:`${vc}30`,marginBottom:8}}/>
-          <div style={{fontFamily:MONO,fontSize:9,letterSpacing:3,color:MUTED,marginBottom:5}}>ACTION RECOMMANDÉE</div>
+          <div style={{fontFamily:MONO,fontSize:FS(9),letterSpacing:LSP(3),color:MUTED,marginBottom:5}}>ACTION RECOMMANDÉE</div>
           <div style={{fontFamily:SANS,fontSize:12,color:TEXT,fontStyle:"italic",lineHeight:1.5}}>« {entry.result?.action} »</div>
         </div>
         {/* Boutons réponse */}
         <div style={{fontFamily:SANS,fontSize:15,fontWeight:600,color:TEXT,textAlign:"center",marginBottom:16}}>Tu l'as fait ?</div>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:14}}>
-          <button onClick={()=>onAnswer("oui")} style={{padding:"16px 0",background:"#30D15818",border:"2px solid #30D158",borderRadius:14,color:"#30D158",fontFamily:MONO,fontSize:14,fontWeight:900,cursor:"pointer",letterSpacing:2}}>✓ OUI</button>
-          <button onClick={()=>onAnswer("non")} style={{padding:"16px 0",background:"#FF453A18",border:"2px solid #FF453A",borderRadius:14,color:"#FF453A",fontFamily:MONO,fontSize:14,fontWeight:900,cursor:"pointer",letterSpacing:2}}>✗ NON</button>
+          <button onClick={()=>onAnswer("oui")} style={{padding:"16px 0",background:"#30D15818",border:"2px solid #30D158",borderRadius:RD(14),color:P("#30D158"),fontFamily:MONO,fontSize:14,fontWeight:900,cursor:"pointer",letterSpacing:LSP(2)}}>✓ OUI</button>
+          <button onClick={()=>onAnswer("non")} style={{padding:"16px 0",background:"#FF453A18",border:"2px solid #FF453A",borderRadius:RD(14),color:P("#FF453A"),fontFamily:MONO,fontSize:14,fontWeight:900,cursor:"pointer",letterSpacing:LSP(2)}}>✗ NON</button>
         </div>
-        <button onClick={onLater} style={{background:"none",border:"none",color:"#333",fontFamily:MONO,fontSize:9,cursor:"pointer",display:"block",width:"100%",textAlign:"center",letterSpacing:2}}>Plus tard</button>
+        <button onClick={onLater} style={{background:"none",border:"none",color:DIM,fontFamily:MONO,fontSize:FS(9),cursor:"pointer",display:"block",width:"100%",textAlign:"center",letterSpacing:LSP(2)}}>Plus tard</button>
       </div>
     </div>
   );
@@ -211,36 +222,36 @@ function FollowupModal({ entry, total, current, onAnswer, onLater }) {
 
 // ─── ÉCRAN PARTAGÉ (destinataire) ────────────────────────────
 function SharedView({ data }) {
-  const vc = VC[data.v]||"#F0F0F6";
-  const sc = SC[data.s]||"#888";
+  const vc = VC[data.v]||TEXT;
+  const sc = SC[data.s]||DIM;
   return (
     <div style={{background:BG,minHeight:"100vh",fontFamily:SANS,color:TEXT,padding:"0 0 40px"}}>
       <div style={{textAlign:"center",padding:"24px 0 18px",borderBottom:`1px solid ${BORDER}`}}>
-        <div style={{fontFamily:MONO,fontSize:22,fontWeight:900,color:"#FFFFFF",letterSpacing:-1}}>CUT/GO™</div>
-        <div style={{fontFamily:MONO,fontSize:8,letterSpacing:6,color:"#2A2A2A",marginTop:4}}>DECISION ENGINE</div>
+        <div style={{fontFamily:MONO,fontSize:22,fontWeight:900,color:TEXT,letterSpacing:-1}}>CUT/GO™</div>
+        <div style={{fontFamily:MONO,fontSize:FS(8),letterSpacing:LSP(6),color:DIM,marginTop:4}}>DECISION ENGINE</div>
       </div>
       <div style={{maxWidth:520,margin:"0 auto",padding:"20px 16px",display:"flex",flexDirection:"column",gap:10}}>
-        <div style={{background:`${vc}12`,border:`1px solid ${vc}28`,borderRadius:16,padding:"22px 20px"}}>
+        <div style={{background:`${vc}12`,border:`1px solid ${vc}28`,borderRadius:RD(16),padding:"22px 20px"}}>
           <Lbl color={sc}>— Verdict reçu · {data.ml}</Lbl>
           <div style={{fontFamily:SANS,fontSize:54,fontWeight:800,color:vc,letterSpacing:-4,lineHeight:.85,marginBottom:14}}>{data.v}</div>
-          <div style={{height:2,background:`linear-gradient(90deg,${vc},transparent)`,borderRadius:1,marginBottom:14}}/>
-          <div style={{display:"inline-flex",alignItems:"center",gap:6,background:`${sc}18`,borderRadius:8,padding:"5px 12px"}}>
+          <div style={{height:2,background:`linear-gradient(90deg,${vc},transparent)`,borderRadius:RD(1),marginBottom:14}}/>
+          <div style={{display:"inline-flex",alignItems:"center",gap:6,background:`${sc}18`,borderRadius:RD(8),padding:"5px 12px"}}>
             <div style={{width:6,height:6,borderRadius:"50%",background:sc}}/>
-            <div style={{fontFamily:MONO,fontSize:9,color:sc,letterSpacing:2}}>{data.s}</div>
+            <div style={{fontFamily:MONO,fontSize:FS(9),color:sc,letterSpacing:LSP(2)}}>{data.s}</div>
           </div>
         </div>
         <Crd>
           <Lbl>L'action recommandée</Lbl>
           <div style={{fontFamily:SANS,fontSize:14,fontWeight:600,color:TEXT,lineHeight:1.5,fontStyle:"italic"}}>« {data.a} »</div>
         </Crd>
-        <div style={{background:CARD2,border:`1px solid ${BORDER}`,borderRadius:16,padding:"24px 20px",textAlign:"center"}}>
+        <div style={{background:CARD2,border:`1px solid ${BORDER}`,borderRadius:RD(16),padding:"24px 20px",textAlign:"center"}}>
           <Lbl mb={12}>Et toi ?</Lbl>
           <div style={{fontFamily:SANS,fontSize:18,fontWeight:700,color:TEXT,marginBottom:8,lineHeight:1.3}}>Qu'est-ce que l'IA te dirait à toi ?</div>
           <div style={{fontFamily:SANS,fontSize:12,color:MUTED,marginBottom:20,lineHeight:1.5}}>3 décisions gratuites · Aucune inscription</div>
           <a href={`https://${SITE_URL}`} style={{textDecoration:"none",display:"block"}}>
-            <button style={{width:"100%",padding:"17px 0",background:TEXT,border:"none",borderRadius:14,color:"#000",fontFamily:MONO,fontSize:11,fontWeight:900,letterSpacing:3,cursor:"pointer"}}>⚡ OBTENIR MON VERDICT</button>
+            <button style={{width:"100%",padding:"17px 0",background:TEXT,border:"none",borderRadius:RD(14),color:BG,fontFamily:MONO,fontSize:FS(11),fontWeight:900,letterSpacing:LSP(3),cursor:"pointer"}}>⚡ OBTENIR MON VERDICT</button>
           </a>
-          <div style={{fontFamily:MONO,fontSize:8,color:"#2A2A2A",marginTop:12,letterSpacing:3}}>{SITE_URL}</div>
+          <div style={{fontFamily:MONO,fontSize:FS(8),color:DIM,marginTop:12,letterSpacing:LSP(3)}}>{SITE_URL}</div>
         </div>
       </div>
     </div>
@@ -263,26 +274,26 @@ function Paywall({ count, onClose, onUnlock }) {
     finally{ setChecking(false); }
   };
   return (
-    <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.93)",zIndex:200,display:"flex",alignItems:"center",justifyContent:"center",padding:20}}>
-      <div style={{maxWidth:440,width:"100%",background:"#0D0D0F",border:`1px solid ${BORDER}`,borderRadius:20,padding:"32px 24px"}}>
+    <div style={{position:"fixed",inset:0,background:OVERLAY,zIndex:200,display:"flex",alignItems:"center",justifyContent:"center",padding:20}}>
+      <div style={{maxWidth:440,width:"100%",background:CARD,border:`1px solid ${BORDER}`,borderRadius:RD(20),padding:"32px 24px"}}>
         <Lbl mb={14}>Accès limité</Lbl>
         <div style={{fontFamily:SANS,fontSize:22,fontWeight:700,color:TEXT,marginBottom:8,lineHeight:1.2}}>{count>=FREE_DECISIONS?`Tes ${FREE_DECISIONS} décisions gratuites sont utilisées.`:"Mode exclusif Club."}</div>
         <div style={{fontFamily:SANS,fontSize:13,color:MUTED,marginBottom:22,lineHeight:1.6}}>7 jours offerts. Ensuite 9€/mois.</div>
-        <div style={{background:CARD,border:`1px solid ${BORDER}`,borderRadius:14,padding:"14px 16px",marginBottom:18}}>
+        <div style={{background:CARD,border:`1px solid ${BORDER}`,borderRadius:RD(14),padding:"14px 16px",marginBottom:18}}>
           {["Décisions illimitées","Historique complet","3 modes exclusifs : URGENCE, HIGH RISK, MANIPULATION","Formats BRUTAL / RAPIDE / STRATÉGIQUE","6 exemples de scénarios par module"].map((f,i)=>(
-            <div key={i} style={{fontFamily:SANS,fontSize:14,color:MUTED,marginBottom:5,display:"flex",gap:10,lineHeight:1.4}}><span style={{color:"#30D158"}}>✓</span>{f}</div>
+            <div key={i} style={{fontFamily:SANS,fontSize:14,color:MUTED,marginBottom:5,display:"flex",gap:10,lineHeight:1.4}}><span style={{color:P("#30D158")}}>✓</span>{f}</div>
           ))}
         </div>
         <a href={GUMROAD_URL} target="_blank" rel="noopener noreferrer" style={{textDecoration:"none",display:"block",marginBottom:14}}>
-          <button style={{width:"100%",padding:"16px 0",background:TEXT,border:"none",borderRadius:14,color:"#000",fontFamily:MONO,fontSize:11,fontWeight:900,letterSpacing:3,cursor:"pointer"}}>⚡ COMMENCER — 7 JOURS OFFERTS</button>
+          <button style={{width:"100%",padding:"16px 0",background:TEXT,border:"none",borderRadius:RD(14),color:BG,fontFamily:MONO,fontSize:FS(11),fontWeight:900,letterSpacing:LSP(3),cursor:"pointer"}}>⚡ COMMENCER — 7 JOURS OFFERTS</button>
         </a>
         <Lbl mb={8}>J'ai déjà un code</Lbl>
         <div style={{display:"flex",gap:8,marginBottom:err?8:0}}>
-          <input disabled={checking} value={code} onChange={e=>setCode(e.target.value)} placeholder="CUTGO-XXXXXX" onKeyDown={e=>e.key==="Enter"&&check()} style={{flex:1,background:CARD2,border:`1px solid ${BORDER}`,borderRadius:10,color:TEXT,padding:"11px 14px",fontFamily:MONO,fontSize:12,outline:"none",opacity:checking?0.5:1}}/>
-          <button onClick={check} disabled={checking} style={{background:CARD2,border:`1px solid ${BORDER}`,borderRadius:10,color:TEXT,padding:"0 18px",fontFamily:MONO,fontSize:10,fontWeight:700,cursor:checking?"default":"pointer",letterSpacing:1,opacity:checking?0.6:1}}>{checking?"...":"OK"}</button>
+          <input disabled={checking} value={code} onChange={e=>setCode(e.target.value)} placeholder="CUTGO-XXXXXX" onKeyDown={e=>e.key==="Enter"&&check()} style={{flex:1,background:CARD2,border:`1px solid ${BORDER}`,borderRadius:RD(10),color:TEXT,padding:"11px 14px",fontFamily:MONO,fontSize:12,outline:"none",opacity:checking?0.5:1}}/>
+          <button onClick={check} disabled={checking} style={{background:CARD2,border:`1px solid ${BORDER}`,borderRadius:RD(10),color:TEXT,padding:"0 18px",fontFamily:MONO,fontSize:FS(10),fontWeight:700,cursor:checking?"default":"pointer",letterSpacing:LSP(1),opacity:checking?0.6:1}}>{checking?"...":"OK"}</button>
         </div>
-        {err&&<div style={{fontFamily:MONO,color:"#FF453A",fontSize:10,marginBottom:8,letterSpacing:1}}>{err}</div>}
-        <button onClick={onClose} style={{background:"none",border:"none",color:"#333",fontFamily:MONO,fontSize:11,cursor:"pointer",marginTop:14,display:"block",width:"100%",textAlign:"center",letterSpacing:2}}>Retour</button>
+        {err&&<div style={{fontFamily:MONO,color:P("#FF453A"),fontSize:FS(10),marginBottom:8,letterSpacing:LSP(1)}}>{err}</div>}
+        <button onClick={onClose} style={{background:"none",border:"none",color:DIM,fontFamily:MONO,fontSize:FS(11),cursor:"pointer",marginTop:14,display:"block",width:"100%",textAlign:"center",letterSpacing:LSP(2)}}>Retour</button>
       </div>
     </div>
   );
@@ -294,25 +305,25 @@ function ShareModal({ mod, result, onClose }) {
   const link = buildShareLink(mod,result);
   const copy=()=>{ navigator.clipboard.writeText(link); setCopied(true); setTimeout(()=>setCopied(false),2500); };
   const vc=VC[result.verdict]||mod.color;
-  const sc=SC[result.signal]||"#888";
+  const sc=SC[result.signal]||DIM;
   return (
-    <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.93)",zIndex:200,display:"flex",alignItems:"center",justifyContent:"center",padding:20}}>
-      <div style={{maxWidth:440,width:"100%",background:"#0D0D0F",border:`1px solid ${BORDER}`,borderRadius:20,padding:"28px 22px"}}>
+    <div style={{position:"fixed",inset:0,background:OVERLAY,zIndex:200,display:"flex",alignItems:"center",justifyContent:"center",padding:20}}>
+      <div style={{maxWidth:440,width:"100%",background:CARD,border:`1px solid ${BORDER}`,borderRadius:RD(20),padding:"28px 22px"}}>
         <Lbl mb={18}>Partager mon verdict</Lbl>
-        <div style={{background:`${vc}10`,border:`1px solid ${vc}25`,borderRadius:14,padding:"14px 16px",marginBottom:14,display:"flex",alignItems:"center",gap:12}}>
+        <div style={{background:`${vc}10`,border:`1px solid ${vc}25`,borderRadius:RD(14),padding:"14px 16px",marginBottom:14,display:"flex",alignItems:"center",gap:12}}>
           <div style={{fontFamily:SANS,fontSize:28,fontWeight:800,color:vc,letterSpacing:-1}}>{result.verdict}</div>
           <div style={{width:1,height:32,background:BORDER}}/>
-          <div><div style={{fontFamily:MONO,fontSize:8,color:sc,letterSpacing:2,marginBottom:3}}>{result.signal}</div><div style={{fontFamily:SANS,fontSize:11,color:MUTED}}>{mod.label} · CUT/GO™</div></div>
+          <div><div style={{fontFamily:MONO,fontSize:FS(8),color:sc,letterSpacing:LSP(2),marginBottom:3}}>{result.signal}</div><div style={{fontFamily:SANS,fontSize:FS(11),color:MUTED}}>{mod.label} · CUT/GO™</div></div>
         </div>
-        <div style={{background:CARD,border:`1px solid ${BORDER}`,borderRadius:12,padding:"12px 14px",marginBottom:14}}>
+        <div style={{background:CARD,border:`1px solid ${BORDER}`,borderRadius:RD(12),padding:"12px 14px",marginBottom:14}}>
           <Lbl mb={6}>Lien</Lbl>
-          <div style={{fontFamily:MONO,fontSize:10,color:MUTED,wordBreak:"break-all",lineHeight:1.5}}>{SITE_URL}/#s/<span style={{color:TEXT}}>{"..."}</span></div>
+          <div style={{fontFamily:MONO,fontSize:FS(10),color:MUTED,wordBreak:"break-all",lineHeight:1.5}}>{SITE_URL}/#s/<span style={{color:TEXT}}>{"..."}</span></div>
         </div>
-        <button onClick={copy} style={{width:"100%",padding:"15px 0",background:copied?"#30D158":TEXT,border:"none",borderRadius:14,color:"#000",fontFamily:MONO,fontSize:11,fontWeight:900,letterSpacing:3,cursor:"pointer",marginBottom:10}}>
+        <button onClick={copy} style={{width:"100%",padding:"15px 0",background:copied?P("#30D158"):TEXT,border:"none",borderRadius:RD(14),color:BG,fontFamily:MONO,fontSize:FS(11),fontWeight:900,letterSpacing:LSP(3),cursor:"pointer",marginBottom:10}}>
           {copied?"✓ LIEN COPIÉ !":"COPIER LE LIEN"}
         </button>
         <div style={{fontFamily:SANS,fontSize:12,color:MUTED,textAlign:"center",lineHeight:1.6,marginBottom:14}}>Ton ami ouvre le lien et voit ton verdict.<br/>Un bouton l'invite à tester l'appli.</div>
-        <button onClick={onClose} style={{background:"none",border:"none",color:"#333",fontFamily:MONO,fontSize:11,cursor:"pointer",display:"block",width:"100%",textAlign:"center",letterSpacing:2}}>Fermer</button>
+        <button onClick={onClose} style={{background:"none",border:"none",color:DIM,fontFamily:MONO,fontSize:FS(11),cursor:"pointer",display:"block",width:"100%",textAlign:"center",letterSpacing:LSP(2)}}>Fermer</button>
       </div>
     </div>
   );
@@ -321,32 +332,32 @@ function ShareModal({ mod, result, onClose }) {
 // ─── BLOC VERDICT (résultat + démo) ──────────────────────────
 function VerdictCards({ mod, result }) {
   const vc=VC[result.verdict]||mod.color;
-  const sc=SC[result.signal]||"#888";
+  const sc=SC[result.signal]||DIM;
   return (
     <>
       <Crd accent={vc} hi>
         <Lbl color={sc}>— {result.signal}</Lbl>
         <div style={{fontFamily:SANS,fontSize:60,fontWeight:800,color:vc,letterSpacing:-4,lineHeight:.85,marginBottom:14}}>{result.verdict}</div>
-        <div style={{height:2,background:`linear-gradient(90deg,${vc},transparent)`,borderRadius:1}}/>
+        <div style={{height:2,background:`linear-gradient(90deg,${vc},transparent)`,borderRadius:RD(1)}}/>
       </Crd>
       <Crd>
         <Lbl>Pourquoi</Lbl>
         <div style={{display:"flex",flexDirection:"column",gap:10}}>
           {(result.pourquoi||[]).map((r,i)=>(
             <div key={i} style={{display:"flex",gap:12,alignItems:"flex-start"}}>
-              <div style={{fontFamily:MONO,fontSize:11,color:mod.color,minWidth:20,paddingTop:3,letterSpacing:1}}>0{i+1}</div>
+              <div style={{fontFamily:MONO,fontSize:FS(11),color:mod.color,minWidth:20,paddingTop:3,letterSpacing:LSP(1)}}>0{i+1}</div>
               <div style={{fontFamily:SANS,fontSize:15,color:TEXT,lineHeight:1.55,opacity:.9}}>{r}</div>
             </div>
           ))}
         </div>
       </Crd>
-      <div style={{background:mod.color,borderRadius:16,padding:"18px"}}>
-        <Lbl color="rgba(0,0,0,0.6)">Action immédiate</Lbl>
-        <div style={{fontFamily:SANS,fontSize:15,fontWeight:700,color:"#000",lineHeight:1.5}}>{result.action}</div>
+      <div style={{background:mod.color,borderRadius:RD(16),padding:"18px"}}>
+        <Lbl color={ONSUB}>Action immédiate</Lbl>
+        <div style={{fontFamily:SANS,fontSize:15,fontWeight:700,color:ON,lineHeight:1.5}}>{result.action}</div>
       </div>
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:9}}>
         {[{l:"Risque si inaction",v:result.risque},{l:"Si tu te trompes",v:result.consequence}].map((s,i)=>(
-          <Crd key={i}><Lbl>{s.l}</Lbl><div style={{fontFamily:SANS,fontSize:13,color:"rgba(255,255,255,0.65)",lineHeight:1.5}}>{s.v}</div></Crd>
+          <Crd key={i}><Lbl>{s.l}</Lbl><div style={{fontFamily:SANS,fontSize:13,color:SUB,lineHeight:1.5}}>{s.v}</div></Crd>
         ))}
       </div>
     </>
@@ -356,12 +367,12 @@ function VerdictCards({ mod, result }) {
 // ─── DÉMO ─────────────────────────────────────────────────────
 function DemoScreen({ mod, onAnalyze }) {
   const s=(SCENARIOS[DEMO.moduleId]||[]).find(x=>x.label===DEMO.scenario);
-  const line=(k,v)=>v?<div style={{fontFamily:SANS,fontSize:13,color:"rgba(255,255,255,0.7)",lineHeight:1.5,marginTop:6}}><span style={{fontFamily:MONO,fontSize:11,color:MUTED,letterSpacing:1}}>{k} </span>{v}</div>:null;
+  const line=(k,v)=>v?<div style={{fontFamily:SANS,fontSize:13,color:SUB,lineHeight:1.5,marginTop:6}}><span style={{fontFamily:MONO,fontSize:FS(11),color:MUTED,letterSpacing:LSP(1)}}>{k} </span>{v}</div>:null;
   return (
     <div style={{display:"flex",flexDirection:"column",gap:9}}>
-      <div style={{background:`${mod.color}14`,border:`1px solid ${mod.color}40`,borderRadius:12,padding:"10px 14px",fontFamily:MONO,fontSize:11,letterSpacing:2,color:TEXT}}>
+      <div style={{background:`${mod.color}14`,border:`1px solid ${mod.color}40`,borderRadius:RD(12),padding:"10px 14px",fontFamily:MONO,fontSize:FS(11),letterSpacing:LSP(2),color:TEXT}}>
         EXEMPLE RÉSOLU · VERDICT DE DÉMONSTRATION
-        <div style={{fontFamily:SANS,fontSize:12,letterSpacing:0,color:"rgba(255,255,255,0.65)",marginTop:4}}>Rédigé à l'avance. Aucune décision gratuite utilisée.</div>
+        <div style={{fontFamily:SANS,fontSize:12,letterSpacing:LSP(0),color:SUB,marginTop:4}}>Rédigé à l'avance. Aucune décision gratuite utilisée.</div>
       </div>
       {s&&(
         <Crd>
@@ -372,7 +383,7 @@ function DemoScreen({ mod, onAnalyze }) {
         </Crd>
       )}
       <VerdictCards mod={mod} result={DEMO.result}/>
-      <button onClick={onAnalyze} style={{width:"100%",marginTop:6,padding:"16px 0",background:mod.color,border:"none",borderRadius:14,color:"#000",fontFamily:MONO,fontSize:11,fontWeight:900,letterSpacing:3,cursor:"pointer"}}>ANALYSER MA SITUATION →</button>
+      <button onClick={onAnalyze} style={{width:"100%",marginTop:6,padding:"16px 0",background:mod.color,border:"none",borderRadius:RD(14),color:ON,fontFamily:MONO,fontSize:FS(11),fontWeight:900,letterSpacing:LSP(3),cursor:"pointer"}}>ANALYSER MA SITUATION →</button>
     </div>
   );
 }
@@ -408,29 +419,29 @@ function ResultScreen({ mod, result, form, onHome, onNew, unlocked, onPaywall })
         <div style={{display:"flex",gap:6}}>
           {["STANDARD","BRUTAL","RAPIDE","STRATÉGIQUE"].map(f=>{
             const active=activeFormat===f;
-            const colors={STANDARD:TEXT,BRUTAL:"#FF453A",RAPIDE:"#FFD60A","STRATÉGIQUE":"#0A84FF"};
+            const colors={STANDARD:TEXT,BRUTAL:P("#FF453A"),RAPIDE:P("#FFD60A"),"STRATÉGIQUE":P("#0A84FF")};
             return(
-              <button key={f} onClick={()=>handleFormat(f)} style={{flex:1,padding:"7px 0",background:active?colors[f]:"transparent",border:`1px solid ${active?colors[f]:BORDER}`,borderRadius:8,color:active?(f==="STANDARD"?"#000":f==="RAPIDE"?"#000":"#fff"):MUTED,fontFamily:MONO,fontSize:10,letterSpacing:1,cursor:"pointer",fontWeight:active?700:400,opacity:(!unlocked&&f!=="STANDARD")?0.4:1}}>
-                {f}{!unlocked&&f!=="STANDARD"&&<span style={{display:"block",fontSize:6,color:MUTED,letterSpacing:0}}>CLUB</span>}
+              <button key={f} onClick={()=>handleFormat(f)} style={{flex:1,padding:"7px 0",background:active?colors[f]:"transparent",border:`1px solid ${active?colors[f]:BORDER}`,borderRadius:RD(8),color:active?(f==="STANDARD"?BG:ON):MUTED,fontFamily:MONO,fontSize:FS(10),letterSpacing:LSP(1),cursor:"pointer",fontWeight:active?700:400,opacity:(!unlocked&&f!=="STANDARD")?0.4:1}}>
+                {f}{!unlocked&&f!=="STANDARD"&&<span style={{display:"block",fontSize:FS(9),color:MUTED,letterSpacing:LSP(0)}}>CLUB</span>}
               </button>
             );
           })}
         </div>
-        {formatError&&<div style={{fontFamily:MONO,color:"#FF6961",fontSize:11,letterSpacing:1}}>{formatError}</div>}
+        {formatError&&<div style={{fontFamily:MONO,color:P("#FF6961"),fontSize:FS(11),letterSpacing:LSP(1)}}>{formatError}</div>}
         {formatLoading?(
-          <div style={{textAlign:"center",padding:"30px 0"}}><div style={{fontFamily:MONO,fontSize:11,letterSpacing:4,color:MUTED}}>REFORMATAGE...</div></div>
+          <div style={{textAlign:"center",padding:"30px 0"}}><div style={{fontFamily:MONO,fontSize:FS(11),letterSpacing:LSP(4),color:MUTED}}>REFORMATAGE...</div></div>
         ):(
           <>
             <VerdictCards mod={mod} result={displayResult}/>
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}}>
-              <button onClick={()=>setShowShare(true)} style={{background:CARD2,border:`1px solid ${BORDER}`,borderRadius:12,color:MUTED,padding:"13px 0",fontFamily:MONO,fontSize:11,letterSpacing:2,cursor:"pointer",fontWeight:700}}>PARTAGER</button>
-              <button onClick={onNew} style={{background:CARD2,border:`1px solid ${BORDER}`,borderRadius:12,color:MUTED,padding:"13px 0",fontFamily:MONO,fontSize:11,letterSpacing:2,cursor:"pointer",fontWeight:700}}>NOUVELLE</button>
-              <button onClick={onHome} style={{background:mod.color,border:"none",borderRadius:12,color:"#000",padding:"13px 0",fontFamily:MONO,fontSize:11,letterSpacing:2,cursor:"pointer",fontWeight:700}}>MODULES</button>
+              <button onClick={()=>setShowShare(true)} style={{background:CARD2,border:`1px solid ${BORDER}`,borderRadius:RD(12),color:MUTED,padding:"13px 0",fontFamily:MONO,fontSize:FS(11),letterSpacing:LSP(2),cursor:"pointer",fontWeight:700}}>PARTAGER</button>
+              <button onClick={onNew} style={{background:CARD2,border:`1px solid ${BORDER}`,borderRadius:RD(12),color:MUTED,padding:"13px 0",fontFamily:MONO,fontSize:FS(11),letterSpacing:LSP(2),cursor:"pointer",fontWeight:700}}>NOUVELLE</button>
+              <button onClick={onHome} style={{background:mod.color,border:"none",borderRadius:RD(12),color:ON,padding:"13px 0",fontFamily:MONO,fontSize:FS(11),letterSpacing:LSP(2),cursor:"pointer",fontWeight:700}}>MODULES</button>
             </div>
             {!unlocked&&(
-              <div style={{background:CARD2,border:`1px solid ${BORDER}`,borderRadius:14,padding:"14px 16px",textAlign:"center"}}>
+              <div style={{background:CARD2,border:`1px solid ${BORDER}`,borderRadius:RD(14),padding:"14px 16px",textAlign:"center"}}>
                 <div style={{fontFamily:SANS,fontSize:12,color:MUTED,marginBottom:10}}>Modes exclusifs + formats avancés disponibles dans le Club.</div>
-                <button onClick={onPaywall} style={{background:TEXT,border:"none",borderRadius:10,color:"#000",padding:"10px 20px",fontFamily:MONO,fontSize:11,fontWeight:900,letterSpacing:2,cursor:"pointer"}}>⚡ 7 JOURS OFFERTS</button>
+                <button onClick={onPaywall} style={{background:TEXT,border:"none",borderRadius:RD(10),color:BG,padding:"10px 20px",fontFamily:MONO,fontSize:FS(11),fontWeight:900,letterSpacing:LSP(2),cursor:"pointer"}}>⚡ 7 JOURS OFFERTS</button>
               </div>
             )}
           </>
@@ -448,7 +459,7 @@ function FormScreen({ mod, onResult, onPaywall, unlocked, count }) {
   const [showScenarios,setShowScenarios]=useState(false);
   const busy=useRef(false);
   const set=(k,v)=>setForm(f=>({...f,[k]:v}));
-  const inp={width:"100%",background:CARD2,border:`1px solid ${BORDER}`,borderRadius:10,color:TEXT,padding:"12px 14px",fontFamily:SANS,fontSize:13,outline:"none",boxSizing:"border-box"};
+  const inp={width:"100%",background:CARD2,border:`1px solid ${BORDER}`,borderRadius:RD(10),color:TEXT,padding:"12px 14px",fontFamily:SANS,fontSize:13,outline:"none",boxSizing:"border-box"};
 
   const load=(s)=>{ setForm(f=>({...f,situation:s.situation,optionA:s.optionA,optionB:s.optionB,optionC:s.optionC||"",urgence:s.urgence,objectif:s.objectif,peur:s.peur})); setShowScenarios(false); };
 
@@ -468,7 +479,7 @@ function FormScreen({ mod, onResult, onPaywall, unlocked, count }) {
 
   if(loading) return(
     <div style={{textAlign:"center",padding:"80px 0"}}>
-      <div style={{fontFamily:MONO,fontSize:11,letterSpacing:6,color:MUTED,marginBottom:24}}>ANALYSE EN COURS</div>
+      <div style={{fontFamily:MONO,fontSize:FS(11),letterSpacing:LSP(6),color:MUTED,marginBottom:24}}>ANALYSE EN COURS</div>
       <div style={{display:"flex",gap:10,justifyContent:"center"}}>
         {[0,1,2].map(i=><div key={i} style={{width:7,height:7,borderRadius:"50%",background:mod.color,animation:`p 1.2s ${i*.2}s infinite`}}/>)}
       </div>
@@ -479,24 +490,24 @@ function FormScreen({ mod, onResult, onPaywall, unlocked, count }) {
   return(
     <div>
       <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:20,paddingBottom:16,borderBottom:`1px solid ${BORDER}`}}>
-        <div style={{width:44,height:44,borderRadius:12,background:`${mod.color}18`,border:`1px solid ${mod.color}25`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,flexShrink:0}}>{mod.icon}</div>
+        <div style={{width:44,height:44,borderRadius:RD(12),background:`${mod.color}18`,border:`1px solid ${mod.color}25`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,flexShrink:0}}>{mod.icon}</div>
         <div style={{flex:1}}>
-          <div style={{fontFamily:MONO,fontSize:12,fontWeight:700,letterSpacing:2,color:TEXT,marginBottom:3}}>{mod.label}</div>
-          <div style={{fontFamily:MONO,fontSize:9,color:MUTED,letterSpacing:1}}>{mod.desc}</div>
+          <div style={{fontFamily:MONO,fontSize:12,fontWeight:700,letterSpacing:LSP(2),color:TEXT,marginBottom:3}}>{mod.label}</div>
+          <div style={{fontFamily:MONO,fontSize:FS(9),color:MUTED,letterSpacing:LSP(1)}}>{mod.desc}</div>
         </div>
         {SCENARIOS[mod.id]&&(
-          <button onClick={()=>setShowScenarios(!showScenarios)} style={{background:"transparent",border:`1px solid ${BORDER}`,borderRadius:8,color:MUTED,padding:"7px 12px",fontFamily:MONO,fontSize:11,letterSpacing:2,cursor:"pointer"}}>
+          <button onClick={()=>setShowScenarios(!showScenarios)} style={{background:"transparent",border:`1px solid ${BORDER}`,borderRadius:RD(8),color:MUTED,padding:"7px 12px",fontFamily:MONO,fontSize:FS(11),letterSpacing:LSP(2),cursor:"pointer"}}>
             {showScenarios?"FERMER":`${SCENARIOS[mod.id].length} EXEMPLES`}
           </button>
         )}
       </div>
       {showScenarios&&SCENARIOS[mod.id]&&(
-        <div style={{background:CARD,border:`1px solid ${BORDER}`,borderRadius:14,marginBottom:16,overflow:"hidden"}}>
-          <div style={{fontFamily:MONO,fontSize:11,letterSpacing:3,color:MUTED,padding:"12px 14px",borderBottom:`1px solid ${BORDER}`}}>CHARGER UN EXEMPLE</div>
+        <div style={{background:CARD,border:`1px solid ${BORDER}`,borderRadius:RD(14),marginBottom:16,overflow:"hidden"}}>
+          <div style={{fontFamily:MONO,fontSize:FS(11),letterSpacing:LSP(3),color:MUTED,padding:"12px 14px",borderBottom:`1px solid ${BORDER}`}}>CHARGER UN EXEMPLE</div>
           {SCENARIOS[mod.id].map((s,i)=>(
             <button key={i} onClick={()=>load(s)} style={{width:"100%",background:"transparent",border:"none",borderBottom:i<SCENARIOS[mod.id].length-1?`1px solid ${BORDER}`:"none",color:MUTED,padding:"11px 14px",cursor:"pointer",textAlign:"left",fontFamily:SANS,fontSize:12,display:"flex",alignItems:"center",gap:8}}
               onMouseEnter={e=>e.currentTarget.style.background=CARD2} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
-              <span style={{color:mod.color,fontFamily:MONO,fontSize:9}}>→</span>{s.label}
+              <span style={{color:mod.color,fontFamily:MONO,fontSize:FS(9)}}>→</span>{s.label}
             </button>
           ))}
         </div>
@@ -512,13 +523,13 @@ function FormScreen({ mod, onResult, onPaywall, unlocked, count }) {
           <Lbl mb={9}>Urgence</Lbl>
           <div style={{display:"flex",gap:8}}>
             {["faible","moyenne","élevée"].map(u=>(
-              <button key={u} onClick={()=>set("urgence",u)} style={{flex:1,padding:"10px 0",background:form.urgence===u?mod.color:"transparent",border:`1px solid ${form.urgence===u?mod.color:BORDER}`,borderRadius:10,color:form.urgence===u?"#000":MUTED,fontFamily:MONO,fontSize:11,letterSpacing:1,cursor:"pointer",fontWeight:form.urgence===u?700:400,textTransform:"uppercase"}}>{u}</button>
+              <button key={u} onClick={()=>set("urgence",u)} style={{flex:1,padding:"10px 0",background:form.urgence===u?mod.color:"transparent",border:`1px solid ${form.urgence===u?mod.color:BORDER}`,borderRadius:RD(10),color:form.urgence===u?ON:MUTED,fontFamily:MONO,fontSize:FS(11),letterSpacing:LSP(1),cursor:"pointer",fontWeight:form.urgence===u?700:400,textTransform:"uppercase"}}>{u}</button>
             ))}
           </div>
         </div>
       </div>
-      {error&&<div role="alert" style={{fontFamily:MONO,color:"#FF6961",fontSize:11,marginTop:12,letterSpacing:1,lineHeight:1.5}}>{error}</div>}
-      <button onClick={submit} style={{width:"100%",marginTop:20,padding:"16px 0",background:mod.color,border:"none",borderRadius:14,color:"#000",fontFamily:MONO,fontSize:11,fontWeight:900,letterSpacing:4,cursor:"pointer"}}>ANALYSER →</button>
+      {error&&<div role="alert" style={{fontFamily:MONO,color:P("#FF6961"),fontSize:FS(11),marginTop:12,letterSpacing:LSP(1),lineHeight:1.5}}>{error}</div>}
+      <button onClick={submit} style={{width:"100%",marginTop:20,padding:"16px 0",background:mod.color,border:"none",borderRadius:RD(14),color:ON,fontFamily:MONO,fontSize:FS(11),fontWeight:900,letterSpacing:LSP(4),cursor:"pointer"}}>ANALYSER →</button>
     </div>
   );
 }
@@ -529,57 +540,57 @@ function HomeScreen({ onSelect, onDemo, unlocked, onPaywall, count }) {
   return(
     <div>
       {!unlocked&&(
-        <div style={{background:CARD,border:`1px solid ${BORDER}`,borderRadius:14,padding:"12px 16px",marginBottom:18,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
-          <div style={{fontFamily:MONO,fontSize:11,letterSpacing:2,color:MUTED}}>{remaining>0?`${remaining} décision${remaining>1?"s":""} gratuite${remaining>1?"s":""}`:0+" décisions restantes"}</div>
-          <button onClick={onPaywall} style={{background:TEXT,border:"none",borderRadius:8,color:"#000",padding:"7px 14px",fontFamily:MONO,fontSize:11,fontWeight:900,letterSpacing:2,cursor:"pointer"}}>CLUB →</button>
+        <div style={{background:CARD,border:`1px solid ${BORDER}`,borderRadius:RD(14),padding:"12px 16px",marginBottom:18,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+          <div style={{fontFamily:MONO,fontSize:FS(11),letterSpacing:LSP(2),color:MUTED}}>{remaining>0?`${remaining} décision${remaining>1?"s":""} gratuite${remaining>1?"s":""}`:0+" décisions restantes"}</div>
+          <button onClick={onPaywall} style={{background:TEXT,border:"none",borderRadius:RD(8),color:BG,padding:"7px 14px",fontFamily:MONO,fontSize:FS(11),fontWeight:900,letterSpacing:LSP(2),cursor:"pointer"}}>CLUB →</button>
         </div>
       )}
       {unlocked&&(
-        <div style={{background:`rgba(48,209,88,0.08)`,border:`1px solid rgba(48,209,88,0.2)`,borderRadius:14,padding:"10px 16px",marginBottom:18,display:"flex",alignItems:"center",gap:8}}>
-          <div style={{width:6,height:6,borderRadius:"50%",background:"#30D158"}}/>
-          <div style={{fontFamily:MONO,fontSize:11,letterSpacing:2,color:"#30D158"}}>CLUB ACTIF — ACCÈS COMPLET</div>
+        <div style={{background:`rgba(48,209,88,0.08)`,border:`1px solid rgba(48,209,88,0.2)`,borderRadius:RD(14),padding:"10px 16px",marginBottom:18,display:"flex",alignItems:"center",gap:8}}>
+          <div style={{width:6,height:6,borderRadius:"50%",background:P("#30D158")}}/>
+          <div style={{fontFamily:MONO,fontSize:FS(11),letterSpacing:LSP(2),color:P("#30D158")}}>CLUB ACTIF — ACCÈS COMPLET</div>
         </div>
       )}
-      <button onClick={onDemo} style={{width:"100%",background:CARD,border:`1px solid ${BORDER}`,borderRadius:16,padding:"16px",cursor:"pointer",textAlign:"left",fontFamily:SANS,display:"flex",alignItems:"center",gap:14,marginBottom:18}}>
-        <div style={{width:44,height:44,borderRadius:12,background:"rgba(255,255,255,0.06)",border:`1px solid ${BORDER}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,flexShrink:0,color:TEXT}}>▶</div>
+      <button onClick={onDemo} style={{width:"100%",background:CARD,border:`1px solid ${BORDER}`,borderRadius:RD(16),padding:"16px",cursor:"pointer",textAlign:"left",fontFamily:SANS,display:"flex",alignItems:"center",gap:14,marginBottom:18}}>
+        <div style={{width:44,height:44,borderRadius:RD(12),background:TINT,border:`1px solid ${BORDER}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,flexShrink:0,color:TEXT}}>▶</div>
         <div style={{flex:1}}>
           <div style={{fontFamily:SANS,fontSize:16,fontWeight:700,color:TEXT,marginBottom:3}}>Voir un exemple résolu</div>
-          <div style={{fontFamily:SANS,fontSize:13,color:"rgba(255,255,255,0.6)",lineHeight:1.35}}>Un vrai cas, un verdict complet. Gratuit, sans compter de décision.</div>
+          <div style={{fontFamily:SANS,fontSize:13,color:SUB,lineHeight:1.35}}>Un vrai cas, un verdict complet. Gratuit, sans compter de décision.</div>
         </div>
         <div style={{fontFamily:MONO,fontSize:14,color:TEXT}}>→</div>
       </button>
       <Lbl mb={12}>— Modules</Lbl>
       <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:24}}>
         {BASE_MODULES.map(m=>(
-          <button key={m.id} onClick={()=>onSelect(m)} style={{background:CARD,border:`1px solid ${BORDER}`,borderLeft:`3px solid ${m.color}`,borderRadius:16,padding:"16px",cursor:"pointer",textAlign:"left",fontFamily:SANS,display:"flex",alignItems:"center",gap:14}}
+          <button key={m.id} onClick={()=>onSelect(m)} style={{background:CARD,border:`1px solid ${BORDER}`,borderLeft:`3px solid ${m.color}`,borderRadius:RD(16),padding:"16px",cursor:"pointer",textAlign:"left",fontFamily:SANS,display:"flex",alignItems:"center",gap:14}}
             onMouseEnter={e=>e.currentTarget.style.background=CARD2} onMouseLeave={e=>e.currentTarget.style.background=CARD}>
-            <div style={{width:44,height:44,borderRadius:12,background:`${m.color}15`,border:`2px solid ${m.color}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:22,flexShrink:0,color:m.color}}>{m.icon}</div>
+            <div style={{width:44,height:44,borderRadius:RD(12),background:`${m.color}15`,border:`2px solid ${m.color}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:22,flexShrink:0,color:m.color}}>{m.icon}</div>
             <div style={{flex:1}}>
               <div style={{fontFamily:SANS,fontSize:16,fontWeight:700,letterSpacing:-0.1,color:TEXT,marginBottom:3,textTransform:"capitalize"}}>{m.label.toLowerCase()}</div>
               <div style={{fontFamily:SANS,fontSize:13,color:MUTED,lineHeight:1.35}}>{m.desc}</div>
             </div>
-            <div style={{fontFamily:MONO,fontSize:10,color:"#555",letterSpacing:0.5,textAlign:"right",lineHeight:1.3}}>{SCENARIOS[m.id]?.length} exemples</div>
+            <div style={{fontFamily:MONO,fontSize:FS(10),color:DIM,letterSpacing:LSP(0.5),textAlign:"right",lineHeight:1.3}}>{SCENARIOS[m.id]?.length} exemples</div>
           </button>
         ))}
       </div>
       <Lbl mb={12}>— Modes exclusifs Club</Lbl>
       <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:16}}>
         {EXCLUSIVE_MODES.map(m=>(
-          <button key={m.id} onClick={()=>{ if(!unlocked){onPaywall();}else{onSelect(m);} }} style={{background:unlocked?`${m.color}08`:CARD,border:`1px solid ${unlocked?`${m.color}35`:BORDER}`,borderLeft:`3px solid ${unlocked?m.color:MUTED}`,borderRadius:16,padding:"16px",cursor:"pointer",textAlign:"left",fontFamily:SANS,display:"flex",alignItems:"center",gap:14,opacity:unlocked?1:0.5,filter:unlocked?"none":"grayscale(0.6)",transition:"opacity .2s, filter .2s"}}
+          <button key={m.id} onClick={()=>{ if(!unlocked){onPaywall();}else{onSelect(m);} }} style={{background:unlocked?`${m.color}08`:CARD,border:`1px solid ${unlocked?`${m.color}35`:BORDER}`,borderLeft:`3px solid ${unlocked?m.color:MUTED}`,borderRadius:RD(16),padding:"16px",cursor:"pointer",textAlign:"left",fontFamily:SANS,display:"flex",alignItems:"center",gap:14,opacity:unlocked?1:0.5,filter:unlocked?"none":"grayscale(0.6)",transition:"opacity .2s, filter .2s"}}
             onMouseEnter={e=>{ if(unlocked){ e.currentTarget.style.background=`${m.color}14`; e.currentTarget.style.borderColor=`${m.color}55`; } }} onMouseLeave={e=>{ if(unlocked){ e.currentTarget.style.background=`${m.color}08`; e.currentTarget.style.borderColor=`${m.color}35`; } }}>
-            <div style={{width:44,height:44,borderRadius:12,background:unlocked?`${m.color}15`:"rgba(255,255,255,0.06)",border:`2px solid ${unlocked?m.color:MUTED}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,flexShrink:0,color:unlocked?m.color:MUTED}}>{unlocked?m.icon:"🔒"}</div>
+            <div style={{width:44,height:44,borderRadius:RD(12),background:unlocked?`${m.color}15`:TINT,border:`2px solid ${unlocked?m.color:MUTED}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,flexShrink:0,color:unlocked?m.color:MUTED}}>{unlocked?m.icon:"🔒"}</div>
             <div style={{flex:1}}>
               <div style={{fontFamily:SANS,fontSize:16,fontWeight:700,letterSpacing:-0.1,color:unlocked?m.color:MUTED,marginBottom:3,textTransform:"capitalize"}}>{m.label.toLowerCase()}</div>
               <div style={{fontFamily:SANS,fontSize:13,color:MUTED,lineHeight:1.35}}>{unlocked?m.desc:"Réservé au Club"}</div>
             </div>
-            {!unlocked&&<div style={{fontFamily:MONO,fontSize:10,color:MUTED,letterSpacing:2,background:"rgba(255,255,255,0.06)",border:`1px solid ${BORDER}`,padding:"5px 10px",borderRadius:6}}>9€/MO</div>}
+            {!unlocked&&<div style={{fontFamily:MONO,fontSize:FS(10),color:MUTED,letterSpacing:LSP(2),background:TINT,border:`1px solid ${BORDER}`,padding:"5px 10px",borderRadius:RD(6)}}>9€/MO</div>}
           </button>
         ))}
       </div>
       {!unlocked&&(
-        <div style={{background:`linear-gradient(135deg,${CARD2},${CARD})`,border:`1px solid ${BORDER}`,borderRadius:16,padding:"20px",textAlign:"center"}}>
+        <div style={{background:`linear-gradient(135deg,${CARD2},${CARD})`,border:`1px solid ${BORDER}`,borderRadius:RD(16),padding:"20px",textAlign:"center"}}>
           <Lbl mb={10}>Décisions illimitées + modes exclusifs</Lbl>
-          <button onClick={onPaywall} style={{background:TEXT,border:"none",borderRadius:12,color:"#000",padding:"13px 26px",fontFamily:MONO,fontSize:10,fontWeight:900,letterSpacing:3,cursor:"pointer"}}>⚡ 7 JOURS OFFERTS — 9€/MOIS</button>
+          <button onClick={onPaywall} style={{background:TEXT,border:"none",borderRadius:RD(12),color:BG,padding:"13px 26px",fontFamily:MONO,fontSize:FS(10),fontWeight:900,letterSpacing:LSP(3),cursor:"pointer"}}>⚡ 7 JOURS OFFERTS — 9€/MOIS</button>
         </div>
       )}
     </div>
@@ -590,51 +601,51 @@ function HomeScreen({ onSelect, onDemo, unlocked, onPaywall, count }) {
 function HistoryScreen({ history }) {
   const [selected,setSelected]=useState(null);
   if(selected){
-    const vc=VC[selected.result?.verdict]||selected.mod?.color||"#F0F0F6";
-    const sc=SC[selected.result?.signal]||"#888";
+    const vc=VC[selected.result?.verdict]||selected.mod?.color||TEXT;
+    const sc=SC[selected.result?.signal]||DIM;
     return(
       <div>
-        <button onClick={()=>setSelected(null)} style={{background:"none",border:"none",color:selected.mod?.color||MUTED,fontFamily:MONO,fontSize:11,letterSpacing:2,cursor:"pointer",padding:0,marginBottom:18}}>← HISTORIQUE</button>
+        <button onClick={()=>setSelected(null)} style={{background:"none",border:"none",color:selected.mod?.color||MUTED,fontFamily:MONO,fontSize:FS(11),letterSpacing:LSP(2),cursor:"pointer",padding:0,marginBottom:18}}>← HISTORIQUE</button>
         <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:18,paddingBottom:14,borderBottom:`1px solid ${BORDER}`}}>
-          <div style={{width:40,height:40,borderRadius:10,background:`${selected.mod?.color||"#444"}18`,border:`2px solid ${selected.mod?.color||"#444"}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,color:selected.mod?.color||"#444"}}>{selected.mod?.icon||"◎"}</div>
+          <div style={{width:40,height:40,borderRadius:RD(10),background:`${selected.mod?.color||DIM}18`,border:`2px solid ${selected.mod?.color||DIM}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,color:selected.mod?.color||DIM}}>{selected.mod?.icon||"◎"}</div>
           <div>
-            <div style={{fontFamily:MONO,fontSize:11,fontWeight:700,letterSpacing:2,color:selected.mod?.color||TEXT}}>{selected.mod?.label}</div>
-            <div style={{fontFamily:MONO,fontSize:11,color:MUTED}}>{new Date(selected.date).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</div>
+            <div style={{fontFamily:MONO,fontSize:FS(11),fontWeight:700,letterSpacing:LSP(2),color:selected.mod?.color||TEXT}}>{selected.mod?.label}</div>
+            <div style={{fontFamily:MONO,fontSize:FS(11),color:MUTED}}>{new Date(selected.date).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</div>
           </div>
         </div>
         {/* Situation */}
         <Crd style={{marginBottom:9}}>
           <Lbl>Situation</Lbl>
           <div style={{fontFamily:SANS,fontSize:12,color:MUTED,lineHeight:1.5,marginBottom:selected.form?.optionA?10:0}}>{selected.form?.situation}</div>
-          {selected.form?.optionA&&<div style={{fontFamily:MONO,fontSize:10,color:"#444",marginTop:6}}>A : {selected.form.optionA}</div>}
-          {selected.form?.optionB&&<div style={{fontFamily:MONO,fontSize:10,color:"#444",marginTop:3}}>B : {selected.form.optionB}</div>}
-          {selected.form?.optionC&&<div style={{fontFamily:MONO,fontSize:10,color:"#444",marginTop:3}}>C : {selected.form.optionC}</div>}
+          {selected.form?.optionA&&<div style={{fontFamily:MONO,fontSize:FS(10),color:DIM,marginTop:6}}>A : {selected.form.optionA}</div>}
+          {selected.form?.optionB&&<div style={{fontFamily:MONO,fontSize:FS(10),color:DIM,marginTop:3}}>B : {selected.form.optionB}</div>}
+          {selected.form?.optionC&&<div style={{fontFamily:MONO,fontSize:FS(10),color:DIM,marginTop:3}}>C : {selected.form.optionC}</div>}
         </Crd>
         {/* Verdict */}
         <Crd accent={vc} hi style={{marginBottom:9}}>
           <Lbl color={sc}>— {selected.result?.signal}</Lbl>
           <div style={{fontFamily:SANS,fontSize:48,fontWeight:800,color:vc,letterSpacing:-3,lineHeight:.85,marginBottom:12}}>{selected.result?.verdict}</div>
-          <div style={{height:2,background:`linear-gradient(90deg,${vc},transparent)`,borderRadius:1}}/>
+          <div style={{height:2,background:`linear-gradient(90deg,${vc},transparent)`,borderRadius:RD(1)}}/>
         </Crd>
         {/* Pourquoi */}
         <Crd style={{marginBottom:9}}>
           <Lbl>Pourquoi</Lbl>
           {selected.result?.pourquoi?.map((r,i)=>(
             <div key={i} style={{display:"flex",gap:12,marginBottom:i===0?8:0}}>
-              <div style={{fontFamily:MONO,fontSize:11,color:selected.mod?.color||TEXT,minWidth:20,paddingTop:3}}>0{i+1}</div>
+              <div style={{fontFamily:MONO,fontSize:FS(11),color:selected.mod?.color||TEXT,minWidth:20,paddingTop:3}}>0{i+1}</div>
               <div style={{fontFamily:SANS,fontSize:12,color:TEXT,lineHeight:1.55,opacity:.85}}>{r}</div>
             </div>
           ))}
         </Crd>
         {/* Action */}
-        <div style={{background:selected.mod?.color||TEXT,borderRadius:16,padding:"16px 18px",marginBottom:9}}>
-          <Lbl color="rgba(0,0,0,0.5)">Action immédiate</Lbl>
-          <div style={{fontFamily:SANS,fontSize:13,fontWeight:700,color:"#000",lineHeight:1.5}}>{selected.result?.action}</div>
+        <div style={{background:selected.mod?.color||TEXT,borderRadius:RD(16),padding:"16px 18px",marginBottom:9}}>
+          <Lbl color={ONSUB}>Action immédiate</Lbl>
+          <div style={{fontFamily:SANS,fontSize:13,fontWeight:700,color:ON,lineHeight:1.5}}>{selected.result?.action}</div>
         </div>
         {/* Risque + Conséquence */}
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:9}}>
           {[{l:"Risque si inaction",v:selected.result?.risque},{l:"Si tu te trompes",v:selected.result?.consequence}].map((s,i)=>(
-            <Crd key={i}><Lbl>{s.l}</Lbl><div style={{fontFamily:SANS,fontSize:11,color:MUTED,lineHeight:1.5}}>{s.v}</div></Crd>
+            <Crd key={i}><Lbl>{s.l}</Lbl><div style={{fontFamily:SANS,fontSize:FS(11),color:MUTED,lineHeight:1.5}}>{s.v}</div></Crd>
           ))}
         </div>
       </div>
@@ -644,39 +655,39 @@ function HistoryScreen({ history }) {
     <div>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:18}}>
         <Lbl mb={0}>— Historique</Lbl>
-        <div style={{fontFamily:MONO,fontSize:11,color:MUTED}}>{history.length} décision{history.length!==1?"s":""}</div>
+        <div style={{fontFamily:MONO,fontSize:FS(11),color:MUTED}}>{history.length} décision{history.length!==1?"s":""}</div>
       </div>
       {history.length===0?(
         <div style={{textAlign:"center",padding:"60px 0"}}>
-          <div style={{fontFamily:MONO,fontSize:11,letterSpacing:4,color:"#333",marginBottom:10}}>AUCUNE DÉCISION</div>
+          <div style={{fontFamily:MONO,fontSize:FS(11),letterSpacing:LSP(4),color:DIM,marginBottom:10}}>AUCUNE DÉCISION</div>
           <div style={{fontFamily:SANS,fontSize:12,color:MUTED}}>Tes décisions apparaîtront ici après analyse.</div>
         </div>
       ):(
         <div style={{display:"flex",flexDirection:"column",gap:8}}>
           {history.map((h,i)=>(
-            <button key={h.id||i} onClick={()=>setSelected(h)} style={{background:CARD,border:`1px solid ${BORDER}`,borderRadius:16,padding:"14px 16px",cursor:"pointer",textAlign:"left",fontFamily:SANS,display:"flex",gap:12,alignItems:"center"}}
+            <button key={h.id||i} onClick={()=>setSelected(h)} style={{background:CARD,border:`1px solid ${BORDER}`,borderRadius:RD(16),padding:"14px 16px",cursor:"pointer",textAlign:"left",fontFamily:SANS,display:"flex",gap:12,alignItems:"center"}}
               onMouseEnter={e=>e.currentTarget.style.background=CARD2} onMouseLeave={e=>e.currentTarget.style.background=CARD}>
-              <div style={{width:40,height:40,borderRadius:10,background:`${h.mod?.color||"#444"}18`,border:`2px solid ${h.mod?.color||"#444"}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,flexShrink:0,color:h.mod?.color||"#444"}}>{h.mod?.icon||"◎"}</div>
+              <div style={{width:40,height:40,borderRadius:RD(10),background:`${h.mod?.color||DIM}18`,border:`2px solid ${h.mod?.color||DIM}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,flexShrink:0,color:h.mod?.color||DIM}}>{h.mod?.icon||"◎"}</div>
               <div style={{flex:1,minWidth:0}}>
                 <div style={{display:"flex",alignItems:"center",gap:7,marginBottom:4}}>
                   <div style={{fontFamily:MONO,fontSize:12,fontWeight:700,color:VC[h.result?.verdict]||h.mod?.color||TEXT}}>{h.result?.verdict}</div>
-                  <div style={{display:"inline-flex",alignItems:"center",gap:4,background:`${SC[h.result?.signal]||"#888"}18`,borderRadius:6,padding:"2px 7px"}}>
-                    <div style={{width:5,height:5,borderRadius:"50%",background:SC[h.result?.signal]||"#888"}}/>
-                    <div style={{fontFamily:MONO,fontSize:8,color:SC[h.result?.signal]||"#888",letterSpacing:1}}>{h.result?.signal}</div>
+                  <div style={{display:"inline-flex",alignItems:"center",gap:4,background:`${SC[h.result?.signal]||DIM}18`,borderRadius:RD(6),padding:"2px 7px"}}>
+                    <div style={{width:5,height:5,borderRadius:"50%",background:SC[h.result?.signal]||DIM}}/>
+                    <div style={{fontFamily:MONO,fontSize:FS(8),color:SC[h.result?.signal]||DIM,letterSpacing:LSP(1)}}>{h.result?.signal}</div>
                   </div>
                 </div>
-                <div style={{fontFamily:SANS,fontSize:11,color:MUTED,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:220}}>{h.form?.situation}</div>
+                <div style={{fontFamily:SANS,fontSize:FS(11),color:MUTED,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:220}}>{h.form?.situation}</div>
               </div>
               <div style={{textAlign:"right",flexShrink:0}}>
-                <div style={{fontFamily:MONO,fontSize:10,color:"#666",marginBottom:2}}>{h.mod?.label}</div>
+                <div style={{fontFamily:MONO,fontSize:FS(10),color:DIM,marginBottom:2}}>{h.mod?.label}</div>
                 {(()=>{
                   const suivis=getSuivis();
                   const age=(Date.now()-new Date(h.date).getTime())/(1000*3600*24);
                   const delai=delaiSuivi(h.form?.urgence||"moyenne");
-                  if(suivis[h.id]==="oui") return <div style={{fontFamily:MONO,fontSize:9,color:"#30D158"}}>✓ FAIT</div>;
-                  if(suivis[h.id]==="non") return <div style={{fontFamily:MONO,fontSize:9,color:"#FF453A"}}>✗ PAS FAIT</div>;
-                  if(age>=delai) return <div style={{fontFamily:MONO,fontSize:9,color:"#FFD60A"}}>⟳ SUIVI</div>;
-                  return <div style={{fontFamily:MONO,fontSize:9,color:"#333"}}>{Math.max(0,Math.round(delai-age))}j</div>;
+                  if(suivis[h.id]==="oui") return <div style={{fontFamily:MONO,fontSize:FS(9),color:P("#30D158")}}>✓ FAIT</div>;
+                  if(suivis[h.id]==="non") return <div style={{fontFamily:MONO,fontSize:FS(9),color:P("#FF453A")}}>✗ PAS FAIT</div>;
+                  if(age>=delai) return <div style={{fontFamily:MONO,fontSize:FS(9),color:P("#FFD60A")}}>⟳ SUIVI</div>;
+                  return <div style={{fontFamily:MONO,fontSize:FS(9),color:DIM}}>{Math.max(0,Math.round(delai-age))}j</div>;
                 })()}
               </div>
             </button>
@@ -709,10 +720,10 @@ function ProfileScreen({ history, unlocked, onPaywall }) {
 
       {/* Stats principales */}
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:9,marginBottom:9}}>
-        {[{l:"DÉCISIONS",v:total,c:TEXT},{l:"POSITIVES",v:pos,c:"#30D158"},{l:"NÉGATIVES",v:neg,c:"#FF453A"}].map((s,i)=>(
+        {[{l:"DÉCISIONS",v:total,c:TEXT},{l:"POSITIVES",v:pos,c:P("#30D158")},{l:"NÉGATIVES",v:neg,c:P("#FF453A")}].map((s,i)=>(
           <Crd key={i} style={{textAlign:"center",padding:"16px 10px"}}>
             <div style={{fontFamily:SANS,fontSize:28,fontWeight:800,color:s.c,lineHeight:1,marginBottom:6}}>{s.v}</div>
-            <div style={{fontFamily:MONO,fontSize:10,letterSpacing:2,color:MUTED}}>{s.l}</div>
+            <div style={{fontFamily:MONO,fontSize:FS(10),letterSpacing:LSP(2),color:MUTED}}>{s.l}</div>
           </Crd>
         ))}
       </div>
@@ -720,7 +731,7 @@ function ProfileScreen({ history, unlocked, onPaywall }) {
       {/* Score de lucidité + Streak côte à côte */}
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:9,marginBottom:9}}>
         {/* Score */}
-        <div style={{background:`${score.color}10`,border:`1px solid ${score.color}25`,borderRadius:16,padding:"16px",textAlign:"center"}}>
+        <div style={{background:`${score.color}10`,border:`1px solid ${score.color}25`,borderRadius:RD(16),padding:"16px",textAlign:"center"}}>
           <Lbl color={score.color} mb={10}>Lucidité</Lbl>
           <svg width={80} height={80} viewBox="0 0 80 80" style={{display:"block",margin:"0 auto 8px"}}>
             <circle cx={40} cy={40} r={32} fill="none" stroke={CARD2} strokeWidth={6}/>
@@ -729,16 +740,16 @@ function ProfileScreen({ history, unlocked, onPaywall }) {
               strokeLinecap="round" strokeDashoffset={2*Math.PI*32*0.25}/>
             <text x={40} y={45} textAnchor="middle" fill={score.color} fontSize={18} fontWeight={800} fontFamily="sans-serif">{score.score}</text>
           </svg>
-          <div style={{fontFamily:MONO,fontSize:10,fontWeight:700,color:score.color,letterSpacing:2}}>{score.niveau}</div>
-          <div style={{fontFamily:SANS,fontSize:10,color:MUTED,marginTop:4}}>{score.total>0?`${score.oui}/${score.total} décisions suivies`:"Réponds aux suivis"}</div>
+          <div style={{fontFamily:MONO,fontSize:FS(10),fontWeight:700,color:score.color,letterSpacing:LSP(2)}}>{score.niveau}</div>
+          <div style={{fontFamily:SANS,fontSize:FS(10),color:MUTED,marginTop:4}}>{score.total>0?`${score.oui}/${score.total} décisions suivies`:"Réponds aux suivis"}</div>
         </div>
 
         {/* Streak */}
-        <div style={{background:"#FFD60A0A",border:"1px solid #FFD60A20",borderRadius:16,padding:"16px",textAlign:"center"}}>
-          <Lbl color="#FFD60A" mb={8}>Streak</Lbl>
+        <div style={{background:"#FFD60A0A",border:"1px solid #FFD60A20",borderRadius:RD(16),padding:"16px",textAlign:"center"}}>
+          <Lbl color={P("#FFD60A")} mb={8}>Streak</Lbl>
           <div style={{fontSize:32,marginBottom:4}}>🔥</div>
-          <div style={{fontFamily:MONO,fontSize:32,fontWeight:900,color:"#FFD60A",lineHeight:1,marginBottom:4}}>{streak}</div>
-          <div style={{fontFamily:MONO,fontSize:9,color:"#997700",letterSpacing:2,marginBottom:10}}>SEMAINES</div>
+          <div style={{fontFamily:MONO,fontSize:32,fontWeight:900,color:P("#FFD60A"),lineHeight:1,marginBottom:4}}>{streak}</div>
+          <div style={{fontFamily:MONO,fontSize:FS(9),color:P("#997700"),letterSpacing:LSP(2),marginBottom:10}}>SEMAINES</div>
           {/* Badges mini */}
           <div style={{display:"flex",gap:4,justifyContent:"center"}}>
             {BADGES.map((b,i)=>(
@@ -753,10 +764,10 @@ function ProfileScreen({ history, unlocked, onPaywall }) {
         <Crd style={{marginBottom:9}}>
           <Lbl>Module préféré</Lbl>
           <div style={{display:"flex",alignItems:"center",gap:12}}>
-            <div style={{width:44,height:44,borderRadius:12,background:`${favMod.color}18`,border:`1px solid ${favMod.color}25`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:22}}>{favMod.icon}</div>
+            <div style={{width:44,height:44,borderRadius:RD(12),background:`${favMod.color}18`,border:`1px solid ${favMod.color}25`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:22}}>{favMod.icon}</div>
             <div>
-              <div style={{fontFamily:MONO,fontSize:13,fontWeight:700,letterSpacing:2,color:favMod.color}}>{favMod.label}</div>
-              <div style={{fontFamily:MONO,fontSize:11,color:MUTED,marginTop:3}}>{favCount} décision{favCount>1?"s":""}</div>
+              <div style={{fontFamily:MONO,fontSize:13,fontWeight:700,letterSpacing:LSP(2),color:favMod.color}}>{favMod.label}</div>
+              <div style={{fontFamily:MONO,fontSize:FS(11),color:MUTED,marginTop:3}}>{favCount} décision{favCount>1?"s":""}</div>
             </div>
           </div>
         </Crd>
@@ -768,30 +779,30 @@ function ProfileScreen({ history, unlocked, onPaywall }) {
         {BASE_MODULES.map(m=>{ const c=byMod[m.id]||0; const pct=total>0?Math.round((c/total)*100):0; return(
           <div key={m.id} style={{marginBottom:10}}>
             <div style={{display:"flex",justifyContent:"space-between",marginBottom:5}}>
-              <div style={{display:"flex",alignItems:"center",gap:8}}><span style={{fontSize:13}}>{m.icon}</span><span style={{fontFamily:MONO,fontSize:11,letterSpacing:1,color:MUTED}}>{m.label}</span></div>
-              <div style={{fontFamily:MONO,fontSize:11,color:MUTED}}>{c}</div>
+              <div style={{display:"flex",alignItems:"center",gap:8}}><span style={{fontSize:13}}>{m.icon}</span><span style={{fontFamily:MONO,fontSize:FS(11),letterSpacing:LSP(1),color:MUTED}}>{m.label}</span></div>
+              <div style={{fontFamily:MONO,fontSize:FS(11),color:MUTED}}>{c}</div>
             </div>
-            <div style={{height:3,background:CARD2,borderRadius:2}}>
-              <div style={{height:"100%",width:`${pct}%`,background:m.color,borderRadius:2,transition:"width .4s"}}/>
+            <div style={{height:3,background:CARD2,borderRadius:RD(2)}}>
+              <div style={{height:"100%",width:`${pct}%`,background:m.color,borderRadius:RD(2),transition:"width .4s"}}/>
             </div>
           </div>
         );})}
       </Crd>
 
       {/* Statut Club */}
-      <div style={{background:`linear-gradient(135deg,${CARD2},${CARD})`,border:`1px solid ${unlocked?"rgba(48,209,88,0.2)":BORDER}`,borderRadius:16,padding:"18px",textAlign:"center"}}>
+      <div style={{background:`linear-gradient(135deg,${CARD2},${CARD})`,border:`1px solid ${unlocked?"rgba(48,209,88,0.2)":BORDER}`,borderRadius:RD(16),padding:"18px",textAlign:"center"}}>
         {unlocked?(
           <>
             <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,marginBottom:6}}>
-              <div style={{width:6,height:6,borderRadius:"50%",background:"#30D158"}}/>
-              <div style={{fontFamily:MONO,fontSize:12,color:"#30D158",letterSpacing:2}}>MEMBRE CLUB ACTIF</div>
+              <div style={{width:6,height:6,borderRadius:"50%",background:P("#30D158")}}/>
+              <div style={{fontFamily:MONO,fontSize:12,color:P("#30D158"),letterSpacing:LSP(2)}}>MEMBRE CLUB ACTIF</div>
             </div>
-            <div style={{fontFamily:SANS,fontSize:11,color:MUTED}}>Décisions illimitées · Modes exclusifs · Formats avancés</div>
+            <div style={{fontFamily:SANS,fontSize:FS(11),color:MUTED}}>Décisions illimitées · Modes exclusifs · Formats avancés</div>
           </>
         ):(
           <>
             <Lbl mb={10}>Passe au Club</Lbl>
-            <button onClick={onPaywall} style={{background:TEXT,border:"none",borderRadius:12,color:"#000",padding:"12px 22px",fontFamily:MONO,fontSize:11,fontWeight:900,letterSpacing:3,cursor:"pointer"}}>⚡ 7 JOURS OFFERTS — 9€/MOIS</button>
+            <button onClick={onPaywall} style={{background:TEXT,border:"none",borderRadius:RD(12),color:BG,padding:"12px 22px",fontFamily:MONO,fontSize:FS(11),fontWeight:900,letterSpacing:LSP(3),cursor:"pointer"}}>⚡ 7 JOURS OFFERTS — 9€/MOIS</button>
           </>
         )}
       </div>
@@ -846,7 +857,7 @@ export default function App() {
 
   return(
     <div style={{background:BG,minHeight:"100vh",fontFamily:SANS,color:TEXT,paddingBottom:72}}>
-      <style>{`*{box-sizing:border-box}button{transition:background .12s}input,textarea{color:#F0F0F6!important}input::placeholder,textarea::placeholder{color:rgba(255,255,255,0.2)!important}::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:#2A2A2A}`}</style>
+      <style>{`@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;700&display=swap");*{box-sizing:border-box}html,body{background:${BG}!important}button{transition:background .12s}input,textarea{color:${TEXT}!important;font-size:16px!important}input::placeholder,textarea::placeholder{color:${PH}!important}::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:${BORDER}}`}</style>
 
       {showPaywall&&<Paywall count={count} onClose={()=>setShowPaywall(false)} onUnlock={handleUnlock}/>}
 
@@ -868,13 +879,13 @@ export default function App() {
       {/* HEADER */}
       <div style={{borderBottom:`1px solid ${BORDER}`,padding:"0 18px"}}>
         <div style={{textAlign:"center",padding:"18px 0 12px"}}>
-          <div style={{fontFamily:MONO,fontSize:28,fontWeight:900,color:"#FFFFFF",letterSpacing:-1,lineHeight:1}}>CUT/GO™</div>
-          <div style={{fontFamily:MONO,fontSize:8,letterSpacing:6,color:"#2A2A2A",marginTop:4}}>DECISION ENGINE</div>
+          <div style={{fontFamily:MONO,fontSize:28,fontWeight:900,color:TEXT,letterSpacing:-1,lineHeight:1}}>CUT/GO™</div>
+          <div style={{fontFamily:MONO,fontSize:FS(8),letterSpacing:LSP(6),color:DIM,marginTop:4}}>DECISION ENGINE</div>
         </div>
         {isFormNav&&(
           <div style={{paddingBottom:10,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
-            <button onClick={onBack} style={{background:"none",border:"none",color:activeMod?.color||MUTED,fontFamily:MONO,fontSize:11,letterSpacing:2,cursor:"pointer",padding:0}}>← RETOUR</button>
-            <div style={{fontFamily:MONO,fontSize:11,letterSpacing:3,color:MUTED}}>{screen==="form"?activeMod?.label:screen==="demo"?"EXEMPLE":"RÉSULTAT"}</div>
+            <button onClick={onBack} style={{background:"none",border:"none",color:activeMod?.color||MUTED,fontFamily:MONO,fontSize:FS(11),letterSpacing:LSP(2),cursor:"pointer",padding:0}}>← RETOUR</button>
+            <div style={{fontFamily:MONO,fontSize:FS(11),letterSpacing:LSP(3),color:MUTED}}>{screen==="form"?activeMod?.label:screen==="demo"?"EXEMPLE":"RÉSULTAT"}</div>
             <div style={{width:60}}/>
           </div>
         )}
@@ -894,10 +905,10 @@ export default function App() {
       <div style={{position:"fixed",bottom:0,left:0,right:0,background:BG,borderTop:`1px solid ${BORDER}`,display:"flex"}}>
         {[{id:"home",label:"MODULES",icon:"◎"},{id:"history",label:"HISTORIQUE",icon:"◷"},{id:"profile",label:"PROFIL",icon:"◈"}].map(t=>{
           const active=t.id==="home"?["home","form","result","demo"].includes(screen):screen===t.id;
-          const ac=active?(activeMod?.color||"#C084FC"):"transparent";
+          const ac=active?(activeMod?.color||P("#C084FC")):"transparent";
           return(
-            <button key={t.id} onClick={()=>t.id==="home"?goHome():goNav(t.id)} style={{flex:1,padding:"9px 0 11px",background:"transparent",border:"none",color:active?TEXT:MUTED,cursor:"pointer",fontFamily:MONO,fontSize:10,letterSpacing:3,display:"flex",flexDirection:"column",alignItems:"center",gap:3}}>
-              <div style={{width:22,height:2,borderRadius:1,background:ac,marginBottom:3,transition:"all .2s"}}/>
+            <button key={t.id} onClick={()=>t.id==="home"?goHome():goNav(t.id)} style={{flex:1,padding:"9px 0 11px",background:"transparent",border:"none",color:active?TEXT:MUTED,cursor:"pointer",fontFamily:MONO,fontSize:FS(10),letterSpacing:LSP(3),display:"flex",flexDirection:"column",alignItems:"center",gap:3}}>
+              <div style={{width:22,height:2,borderRadius:RD(1),background:ac,marginBottom:3,transition:"all .2s"}}/>
               <span style={{fontSize:16}}>{t.icon}</span>
               {t.label}
             </button>
