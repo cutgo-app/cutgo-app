@@ -88,13 +88,14 @@ const REGLES_COMMUNES = `RÈGLES DE FIABILITÉ (obligatoires)
 3. Interdits : aucune probabilité (« 80 % de chances »), aucune statistique externe, aucune moyenne de marché, aucun taux ni aucune durée qui ne découle pas des faits donnés.
 4. Propositions : un délai, un seuil ou un montant que tu suggères est présenté comme une proposition (« fixe-toi… », « propose-toi… »), jamais comme un fait établi.
 5. Hypothèses : si une raison repose sur une hypothèse, dis-le (« si… »).
+5 bis. Fidélité : reprends les faits avec leur nuance exacte (« rarement » n'est pas « jamais », « pense » n'est pas « a décidé »). N'ajoute aucun élément absent de la saisie (âge, santé, fertilité, revenus, famille…). N'écris « environ » que pour un calcul dont tu montres les chiffres.
 6. Information manquante : si une information décisive manque, choisis le verdict autorisé le plus prudent et fais de cette vérification l'action du jour.
 7. Sécurité : si la situation décrit des violences, des menaces ou un danger pour quelqu'un, l'action du jour vise d'abord la mise en sécurité (en France : 17 en urgence, 3919 pour les violences conjugales).
 
 CONTENU DE CHAQUE CHAMP
 - pourquoi : 1 à 3 raisons, une phrase chacune, chacune reliée à un fait donné.
 - action : première phrase = un seul geste précis, faisable aujourd'hui, à l'impératif. Seconde phrase facultative, seulement si elle aide : l'horizon de suivi. Jamais de plan en plusieurs phases.
-- risque : ce qui arrive si la personne laisse la situation telle quelle, sans décider. Une phrase.
+- risque : ce qui arrive si la personne ne fait rien et ne choisit aucune option (statu quo). Ne décris pas ici le risque d'une option. Une phrase.
 - consequence : ce qui arrive de plausible si ce verdict ou son hypothèse principale est faux. Une phrase, différente du risque.
 
 TON : français, tutoiement, phrases courtes, aucune consolation, aucune flatterie, jamais « ça dépend ». Tu décides.`;
@@ -170,7 +171,7 @@ export function buildToolSchema(verdicts, signaux, [minR, maxR]) {
         verdict: { type: "string", enum: verdicts },
         pourquoi: { type: "array", items: { type: "string" }, minItems: minR, maxItems: maxR, description: `${minR} à ${maxR} raisons, une phrase chacune, reliées aux faits donnés.` },
         action: { type: "string", description: "Un geste précis faisable aujourd'hui. Seconde phrase facultative : horizon de suivi." },
-        risque: { type: "string", description: "Conséquence de laisser la situation telle quelle." },
+        risque: { type: "string", description: "Conséquence du statu quo : la personne ne fait rien et ne choisit aucune option." },
         consequence: { type: "string", description: "Conséquence plausible si ce verdict ou son hypothèse principale est faux." },
         signal: { type: "string", enum: signaux },
       },
