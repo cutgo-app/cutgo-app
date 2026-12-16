@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 // ─── CONFIG ───────────────────────────────────────────────────
 const GUMROAD_URL = "https://cutgo.gumroad.com/l/djcbif";
@@ -18,17 +18,17 @@ const TEXT   = "#F0F0F6";
 
 // ─── MODULES ──────────────────────────────────────────────────
 const BASE_MODULES = [
-  { id:"LOVE",     label:"LOVE",     icon:"♡", color:"#FF2D55", desc:"Relations & émotions",       systemPrompt:`Tu es CUT/GO™ LOVE. Décision froide sur les relations. Analyse : respect, toxicité, dépendance, cohérence actes/paroles. Décision obligatoire, jamais "ça dépend". MODE URGENCE : si URGENCE = élevée, ignore les nuances, base-toi uniquement sur respect et toxicité, et le verdict DOIT être RESTE ou QUITTE (jamais PRENDS DU RECUL). Réponds UNIQUEMENT en JSON valide : {"verdict":"RESTE"|"QUITTE"|"PRENDS DU RECUL","pourquoi":["r1","r2"],"action":"string","risque":"string","consequence":"string","signal":"SAIN"|"INSTABLE"|"TOXIQUE"}` },
-  { id:"MONEY",    label:"MONEY",    icon:"◈", color:"#FFD60A", desc:"Décisions financières",       systemPrompt:`Tu es CUT/GO™ MONEY. Décision froide sur l'argent. Analyse : gain potentiel, perte possible, coût de l'inaction. Décision obligatoire, jamais "ça dépend". MODE URGENCE : si URGENCE = élevée, base-toi uniquement sur la perte immédiate et l'opportunité rapide, et le verdict DOIT être INVESTIS ou REFUSE (jamais ATTENDS). Réponds UNIQUEMENT en JSON valide : {"verdict":"INVESTIS"|"REFUSE"|"ATTENDS","pourquoi":["r1","r2"],"action":"string","risque":"string","consequence":"string","signal":"RENTABLE"|"RISQUÉ"|"MAUVAIS"}` },
-  { id:"BUSINESS", label:"BUSINESS", icon:"⬡", color:"#0A84FF", desc:"Décisions entrepreneuriales", systemPrompt:`Tu es CUT/GO™ BUSINESS. Décision froide sur le business. Analyse : potentiel, vitesse, coût/bénéfice. Décision obligatoire, jamais "ça dépend". MODE URGENCE : si URGENCE = élevée, base-toi uniquement sur le gain rapide et le risque immédiat, et le verdict DOIT être LANCE ou STOP (jamais TEST). Réponds UNIQUEMENT en JSON valide : {"verdict":"LANCE"|"STOP"|"TEST","pourquoi":["r1","r2"],"action":"string","risque":"string","consequence":"string","signal":"SCALABLE"|"FAIBLE"|"À TESTER"}` },
-  { id:"CREATOR",  label:"CREATOR",  icon:"▲", color:"#30D158", desc:"Création de contenu",         systemPrompt:`Tu es CUT/GO™ CREATOR. Décision froide sur la création. Analyse : attention, clarté, différenciation. Décision obligatoire, jamais "ça dépend". MODE URGENCE : si URGENCE = élevée, base-toi uniquement sur l'attention immédiate et l'impact rapide, et le verdict DOIT être PUBLIE ou STOP (jamais OPTIMISE). Réponds UNIQUEMENT en JSON valide : {"verdict":"PUBLIE"|"STOP"|"OPTIMISE","pourquoi":["r1","r2"],"action":"string","risque":"string","consequence":"string","signal":"VIRAL"|"MOYEN"|"INVISIBLE"}` },
-  { id:"CAREER",   label:"CAREER",   icon:"◆", color:"#BF5AF2", desc:"Décisions professionnelles",  systemPrompt:`Tu es CUT/GO™ CAREER. Décision froide sur la carrière. Analyse : évolution, sécurité, opportunité. Décision obligatoire, jamais "ça dépend". MODE URGENCE : si URGENCE = élevée, base-toi uniquement sur la sécurité et l'opportunité immédiate, et le verdict DOIT être ACCEPTE ou REFUSE (jamais PRÉPARE). Réponds UNIQUEMENT en JSON valide : {"verdict":"ACCEPTE"|"REFUSE"|"PRÉPARE","pourquoi":["r1","r2"],"action":"string","risque":"string","consequence":"string","signal":"ÉVOLUTIF"|"STABLE"|"BLOQUÉ"}` },
+  { id:"LOVE",     label:"LOVE",     icon:"♡", color:"#FF2D55", desc:"Relations & émotions" },
+  { id:"MONEY",    label:"MONEY",    icon:"◈", color:"#FFD60A", desc:"Décisions financières" },
+  { id:"BUSINESS", label:"BUSINESS", icon:"⬡", color:"#0A84FF", desc:"Décisions entrepreneuriales" },
+  { id:"CREATOR",  label:"CREATOR",  icon:"▲", color:"#30D158", desc:"Création de contenu" },
+  { id:"CAREER",   label:"CAREER",   icon:"◆", color:"#BF5AF2", desc:"Décisions professionnelles" },
 ];
 
 const EXCLUSIVE_MODES = [
-  { id:"URGENCE",     label:"MODE URGENCE",     icon:"◈", color:"#FF9500", desc:"Verdict en 10 secondes",       clubOnly:true, systemPrompt:`Tu es CUT/GO™ MODE URGENCE. Ultra-rapide, pas de nuance. Réponds UNIQUEMENT en JSON valide : {"verdict":"GO"|"STOP","pourquoi":["r1"],"action":"string","risque":"string","consequence":"string","signal":"CRITIQUE"|"URGENT"|"STABLE"}` },
-  { id:"HIGH_RISK",   label:"MODE HIGH RISK",   icon:"◬", color:"#32ADE6", desc:"Analyse des risques extrêmes", clubOnly:true, systemPrompt:`Tu es CUT/GO™ MODE HIGH RISK. Focus pire scénario. Réponds UNIQUEMENT en JSON valide : {"verdict":"DANGER"|"RISQUE MODÉRÉ"|"ACCEPTABLE","pourquoi":["r1","r2"],"action":"string","risque":"string","consequence":"string","signal":"DANGER"|"ATTENTION"|"OK"}` },
-  { id:"MANIPULATION",label:"MODE MANIPULATION",icon:"◉", color:"#FF2D9C", desc:"Détecte si on te manipule",    clubOnly:true, systemPrompt:`Tu es CUT/GO™ MODE MANIPULATION. Détecte gaslighting, love bombing, manipulation émotionnelle. Réponds UNIQUEMENT en JSON valide : {"verdict":"MANIPULATION DÉTECTÉE"|"SUSPECT"|"SAIN","pourquoi":["r1","r2"],"action":"string","risque":"string","consequence":"string","signal":"DANGER"|"SUSPECT"|"SAIN"}` },
+  { id:"URGENCE",     label:"MODE URGENCE",     icon:"◈", color:"#FF9500", desc:"Verdict en 10 secondes",       clubOnly:true },
+  { id:"HIGH_RISK",   label:"MODE HIGH RISK",   icon:"◬", color:"#32ADE6", desc:"Analyse des risques extrêmes", clubOnly:true },
+  { id:"MANIPULATION",label:"MODE MANIPULATION",icon:"◉", color:"#FF2D9C", desc:"Détecte si on te manipule",    clubOnly:true },
 ];
 
 const ALL_MODULES = [...BASE_MODULES, ...EXCLUSIVE_MODES];
@@ -77,11 +77,25 @@ const SCENARIOS = {
   ],
 };
 
-const FORMAT_PROMPTS = {
-  BRUTAL:    `Reformate en MODE BRUTAL. Ton cash, sans pitié, 2 raisons max très courtes. Réponds UNIQUEMENT en JSON valide avec les mêmes clés.`,
-  RAPIDE:    `Reformate en MODE RAPIDE. 1 raison courte, action en 5 mots max. Réponds UNIQUEMENT en JSON valide avec les mêmes clés.`,
-  STRATÉGIQUE:`Reformate en MODE STRATÉGIQUE. 3 raisons détaillées, perspective long terme. Réponds UNIQUEMENT en JSON valide avec les mêmes clés.`,
+// ─── DÉMO (verdict rédigé et relu, aucun appel IA) ────────────
+const DEMO = {
+  moduleId: "BUSINESS",
+  scenario: "Des intéressés, aucun paiement",
+  result: {
+    verdict: "TEST",
+    pourquoi: [
+      "18 prospects sur 30 ont le problème, soit 60 % : le besoin existe.",
+      "7 sur 30 disent pouvoir payer, mais aucun n'a payé : l'intention d'achat n'est pas encore prouvée.",
+      "Construire maintenant, c'est miser ton temps de développement sur des déclarations.",
+    ],
+    action: "Aujourd'hui, propose aux 7 prospects intéressés de réserver l'offre à 99 €/mois en payant le premier mois d'avance, remboursé si le service n'est pas livré. Fixe-toi une limite, par exemple 3 paiements en 14 jours, avant de décider de construire.",
+    risque: "Tu restes avec 7 « peut-être » et aucune donnée pour choisir entre construire et arrêter.",
+    consequence: "Si le besoin est réel mais que ta prévente est mal présentée, tu pourrais abandonner trop tôt une bonne idée.",
+    signal: "À TESTER",
+  },
 };
+
+const API_ERREUR = "Erreur. Ta saisie est conservée : réessaie.";
 
 // ─── COULEURS ─────────────────────────────────────────────────
 const VC = { QUITTE:"#FF453A","PRENDS DU RECUL":"#FFD60A",RESTE:"#30D158",REFUSE:"#FF453A",ATTENDS:"#FFD60A",INVESTIS:"#30D158",STOP:"#FF453A",TEST:"#FFD60A",LANCE:"#30D158",OPTIMISE:"#FFD60A",PUBLIE:"#30D158","PRÉPARE":"#FFD60A",ACCEPTE:"#30D158",GO:"#30D158",DANGER:"#FF453A","RISQUE MODÉRÉ":"#FFD60A",ACCEPTABLE:"#30D158","MANIPULATION DÉTECTÉE":"#FF453A",SUSPECT:"#FFD60A",SAIN:"#30D158" };
@@ -304,23 +318,85 @@ function ShareModal({ mod, result, onClose }) {
   );
 }
 
+// ─── BLOC VERDICT (résultat + démo) ──────────────────────────
+function VerdictCards({ mod, result }) {
+  const vc=VC[result.verdict]||mod.color;
+  const sc=SC[result.signal]||"#888";
+  return (
+    <>
+      <Crd accent={vc} hi>
+        <Lbl color={sc}>— {result.signal}</Lbl>
+        <div style={{fontFamily:SANS,fontSize:60,fontWeight:800,color:vc,letterSpacing:-4,lineHeight:.85,marginBottom:14}}>{result.verdict}</div>
+        <div style={{height:2,background:`linear-gradient(90deg,${vc},transparent)`,borderRadius:1}}/>
+      </Crd>
+      <Crd>
+        <Lbl>Pourquoi</Lbl>
+        <div style={{display:"flex",flexDirection:"column",gap:10}}>
+          {(result.pourquoi||[]).map((r,i)=>(
+            <div key={i} style={{display:"flex",gap:12,alignItems:"flex-start"}}>
+              <div style={{fontFamily:MONO,fontSize:11,color:mod.color,minWidth:20,paddingTop:3,letterSpacing:1}}>0{i+1}</div>
+              <div style={{fontFamily:SANS,fontSize:15,color:TEXT,lineHeight:1.55,opacity:.9}}>{r}</div>
+            </div>
+          ))}
+        </div>
+      </Crd>
+      <div style={{background:mod.color,borderRadius:16,padding:"18px"}}>
+        <Lbl color="rgba(0,0,0,0.6)">Action immédiate</Lbl>
+        <div style={{fontFamily:SANS,fontSize:15,fontWeight:700,color:"#000",lineHeight:1.5}}>{result.action}</div>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:9}}>
+        {[{l:"Risque si inaction",v:result.risque},{l:"Si tu te trompes",v:result.consequence}].map((s,i)=>(
+          <Crd key={i}><Lbl>{s.l}</Lbl><div style={{fontFamily:SANS,fontSize:13,color:"rgba(255,255,255,0.65)",lineHeight:1.5}}>{s.v}</div></Crd>
+        ))}
+      </div>
+    </>
+  );
+}
+
+// ─── DÉMO ─────────────────────────────────────────────────────
+function DemoScreen({ mod, onAnalyze }) {
+  const s=(SCENARIOS[DEMO.moduleId]||[]).find(x=>x.label===DEMO.scenario);
+  const line=(k,v)=>v?<div style={{fontFamily:SANS,fontSize:13,color:"rgba(255,255,255,0.7)",lineHeight:1.5,marginTop:6}}><span style={{fontFamily:MONO,fontSize:11,color:MUTED,letterSpacing:1}}>{k} </span>{v}</div>:null;
+  return (
+    <div style={{display:"flex",flexDirection:"column",gap:9}}>
+      <div style={{background:`${mod.color}14`,border:`1px solid ${mod.color}40`,borderRadius:12,padding:"10px 14px",fontFamily:MONO,fontSize:11,letterSpacing:2,color:TEXT}}>
+        EXEMPLE RÉSOLU · VERDICT DE DÉMONSTRATION
+        <div style={{fontFamily:SANS,fontSize:12,letterSpacing:0,color:"rgba(255,255,255,0.65)",marginTop:4}}>Rédigé à l'avance. Aucune décision gratuite utilisée.</div>
+      </div>
+      {s&&(
+        <Crd>
+          <Lbl>La situation · {mod.label}</Lbl>
+          <div style={{fontFamily:SANS,fontSize:14,color:TEXT,lineHeight:1.55}}>{s.situation}</div>
+          {line("A :",s.optionA)}{line("B :",s.optionB)}{line("C :",s.optionC)}
+          {line("URGENCE :",s.urgence)}{line("OBJECTIF :",s.objectif)}{line("PEUR :",s.peur)}
+        </Crd>
+      )}
+      <VerdictCards mod={mod} result={DEMO.result}/>
+      <button onClick={onAnalyze} style={{width:"100%",marginTop:6,padding:"16px 0",background:mod.color,border:"none",borderRadius:14,color:"#000",fontFamily:MONO,fontSize:11,fontWeight:900,letterSpacing:3,cursor:"pointer"}}>ANALYSER MA SITUATION →</button>
+    </div>
+  );
+}
+
 // ─── RÉSULTAT ─────────────────────────────────────────────────
-function ResultScreen({ mod, result, onHome, onNew, unlocked, onPaywall }) {
+function ResultScreen({ mod, result, form, onHome, onNew, unlocked, onPaywall }) {
   const [activeFormat,setActiveFormat]=useState("STANDARD");
   const [formatLoading,setFormatLoading]=useState(false);
+  const [formatError,setFormatError]=useState("");
   const [displayResult,setDisplayResult]=useState(result);
   const [showShare,setShowShare]=useState(false);
-  const vc=VC[displayResult.verdict]||mod.color;
-  const sc=SC[displayResult.signal]||"#888";
 
   const handleFormat=async(f)=>{
     if(!unlocked&&f!=="STANDARD"){ onPaywall(); return; }
+    setFormatError("");
     if(f==="STANDARD"){ setDisplayResult(result); setActiveFormat("STANDARD"); return; }
+    if(formatLoading) return;
     setFormatLoading(true); setActiveFormat(f);
     try{
-      const res=await fetch("/api/decide",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({systemPrompt:"Tu reformates des verdicts CUT/GO™. Réponds UNIQUEMENT en JSON valide.",userMsg:`Voici le verdict: ${JSON.stringify(result)}\n\n${FORMAT_PROMPTS[f]}`})});
-      const d=await res.json(); if(!d.error) setDisplayResult(d);
-    }catch(e){}
+      const res=await fetch("/api/decide",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({moduleId:mod.id,format:f,result,form})});
+      const d=await res.json();
+      if(!res.ok||d.error) throw new Error(d.message||API_ERREUR);
+      setDisplayResult(d);
+    }catch(e){ setFormatError(e.message||API_ERREUR); setDisplayResult(result); setActiveFormat("STANDARD"); }
     setFormatLoading(false);
   };
 
@@ -340,35 +416,12 @@ function ResultScreen({ mod, result, onHome, onNew, unlocked, onPaywall }) {
             );
           })}
         </div>
+        {formatError&&<div style={{fontFamily:MONO,color:"#FF6961",fontSize:11,letterSpacing:1}}>{formatError}</div>}
         {formatLoading?(
           <div style={{textAlign:"center",padding:"30px 0"}}><div style={{fontFamily:MONO,fontSize:11,letterSpacing:4,color:MUTED}}>REFORMATAGE...</div></div>
         ):(
           <>
-            <Crd accent={vc} hi>
-              <Lbl color={sc}>— {displayResult.signal}</Lbl>
-              <div style={{fontFamily:SANS,fontSize:60,fontWeight:800,color:vc,letterSpacing:-4,lineHeight:.85,marginBottom:14}}>{displayResult.verdict}</div>
-              <div style={{height:2,background:`linear-gradient(90deg,${vc},transparent)`,borderRadius:1}}/>
-            </Crd>
-            <Crd>
-              <Lbl>Pourquoi</Lbl>
-              <div style={{display:"flex",flexDirection:"column",gap:10}}>
-                {displayResult.pourquoi.map((r,i)=>(
-                  <div key={i} style={{display:"flex",gap:12,alignItems:"flex-start"}}>
-                    <div style={{fontFamily:MONO,fontSize:11,color:mod.color,minWidth:20,paddingTop:3,letterSpacing:1}}>0{i+1}</div>
-                    <div style={{fontFamily:SANS,fontSize:15,color:TEXT,lineHeight:1.55,opacity:.9}}>{r}</div>
-                  </div>
-                ))}
-              </div>
-            </Crd>
-            <div style={{background:mod.color,borderRadius:16,padding:"18px"}}>
-              <Lbl color="rgba(0,0,0,0.5)">Action immédiate</Lbl>
-              <div style={{fontFamily:SANS,fontSize:15,fontWeight:700,color:"#000",lineHeight:1.5}}>{displayResult.action}</div>
-            </div>
-            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:9}}>
-              {[{l:"Risque si inaction",v:displayResult.risque},{l:"Si tu te trompes",v:displayResult.consequence}].map((s,i)=>(
-                <Crd key={i}><Lbl>{s.l}</Lbl><div style={{fontFamily:SANS,fontSize:13,color:MUTED,lineHeight:1.5}}>{s.v}</div></Crd>
-              ))}
-            </div>
+            <VerdictCards mod={mod} result={displayResult}/>
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}}>
               <button onClick={()=>setShowShare(true)} style={{background:CARD2,border:`1px solid ${BORDER}`,borderRadius:12,color:MUTED,padding:"13px 0",fontFamily:MONO,fontSize:11,letterSpacing:2,cursor:"pointer",fontWeight:700}}>PARTAGER</button>
               <button onClick={onNew} style={{background:CARD2,border:`1px solid ${BORDER}`,borderRadius:12,color:MUTED,padding:"13px 0",fontFamily:MONO,fontSize:11,letterSpacing:2,cursor:"pointer",fontWeight:700}}>NOUVELLE</button>
@@ -393,22 +446,24 @@ function FormScreen({ mod, onResult, onPaywall, unlocked, count }) {
   const [loading,setLoading]=useState(false);
   const [error,setError]=useState("");
   const [showScenarios,setShowScenarios]=useState(false);
+  const busy=useRef(false);
   const set=(k,v)=>setForm(f=>({...f,[k]:v}));
   const inp={width:"100%",background:CARD2,border:`1px solid ${BORDER}`,borderRadius:10,color:TEXT,padding:"12px 14px",fontFamily:SANS,fontSize:13,outline:"none",boxSizing:"border-box"};
 
   const load=(s)=>{ setForm(f=>({...f,situation:s.situation,optionA:s.optionA,optionB:s.optionB,optionC:s.optionC||"",urgence:s.urgence,objectif:s.objectif,peur:s.peur})); setShowScenarios(false); };
 
   const submit=async()=>{
+    if(busy.current) return;
     if(!form.situation||!form.optionA||!form.optionB||!form.objectif||!form.peur){ setError("Remplis tous les champs."); return; }
     if(!unlocked&&count>=FREE_DECISIONS){ onPaywall(); return; }
-    setError(""); setLoading(true);
-    const msg=`SITUATION : ${form.situation}\nOPTION A : ${form.optionA}\nOPTION B : ${form.optionB}${form.optionC?`\nOPTION C : ${form.optionC}`:""}\nURGENCE : ${form.urgence}\nOBJECTIF : ${form.objectif}\nPEUR PRINCIPALE : ${form.peur}`;
+    busy.current=true; setError(""); setLoading(true);
     try{
-      const res=await fetch("/api/decide",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({systemPrompt:mod.systemPrompt,userMsg:msg})});
-      const d=await res.json(); if(d.error) throw new Error(d.error);
+      const res=await fetch("/api/decide",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({moduleId:mod.id,form})});
+      const d=await res.json().catch(()=>({}));
+      if(!res.ok||d.error||!d.verdict) throw new Error(d.message||API_ERREUR);
       addCount(); onResult(d,{...form});
-    }catch(e){ setError("Erreur. Réessaie."); }
-    setLoading(false);
+    }catch(e){ setError(e.message||API_ERREUR); }
+    busy.current=false; setLoading(false);
   };
 
   if(loading) return(
@@ -447,10 +502,10 @@ function FormScreen({ mod, onResult, onPaywall, unlocked, count }) {
         </div>
       )}
       <div style={{display:"flex",flexDirection:"column",gap:14}}>
-        {[{k:"situation",l:"Situation",ph:"Décris en 1 à 3 phrases...",m:true},{k:"optionA",l:"Option A",ph:"Choix principal"},{k:"optionB",l:"Option B",ph:"Alternative"},{k:"optionC",l:"Option C — optionnel",ph:"Troisième option si besoin"},{k:"objectif",l:"Objectif",ph:"Ce que tu veux vraiment"},{k:"peur",l:"Peur principale",ph:"Ce qui te bloque"}].map(f=>(
+        {[{k:"situation",l:"Situation",ph:"Décris en 1 à 3 phrases...",m:true,max:2000},{k:"optionA",l:"Option A",ph:"Choix principal"},{k:"optionB",l:"Option B",ph:"Alternative"},{k:"optionC",l:"Option C — optionnel",ph:"Troisième option si besoin"},{k:"objectif",l:"Objectif",ph:"Ce que tu veux vraiment"},{k:"peur",l:"Peur principale",ph:"Ce qui te bloque"}].map(f=>(
           <div key={f.k}>
             <Lbl mb={7}>{f.l}</Lbl>
-            {f.m?<textarea value={form[f.k]} onChange={e=>set(f.k,e.target.value)} placeholder={f.ph} rows={3} style={{...inp,resize:"none"}}/>:<input value={form[f.k]} onChange={e=>set(f.k,e.target.value)} placeholder={f.ph} style={inp}/>}
+            {f.m?<textarea value={form[f.k]} onChange={e=>set(f.k,e.target.value)} placeholder={f.ph} rows={3} maxLength={f.max||400} style={{...inp,resize:"none"}}/>:<input value={form[f.k]} onChange={e=>set(f.k,e.target.value)} placeholder={f.ph} maxLength={400} style={inp}/>}
           </div>
         ))}
         <div>
@@ -462,14 +517,14 @@ function FormScreen({ mod, onResult, onPaywall, unlocked, count }) {
           </div>
         </div>
       </div>
-      {error&&<div style={{fontFamily:MONO,color:"#FF453A",fontSize:10,marginTop:12,letterSpacing:1}}>{error}</div>}
+      {error&&<div role="alert" style={{fontFamily:MONO,color:"#FF6961",fontSize:11,marginTop:12,letterSpacing:1,lineHeight:1.5}}>{error}</div>}
       <button onClick={submit} style={{width:"100%",marginTop:20,padding:"16px 0",background:mod.color,border:"none",borderRadius:14,color:"#000",fontFamily:MONO,fontSize:11,fontWeight:900,letterSpacing:4,cursor:"pointer"}}>ANALYSER →</button>
     </div>
   );
 }
 
 // ─── ACCUEIL ──────────────────────────────────────────────────
-function HomeScreen({ onSelect, unlocked, onPaywall, count }) {
+function HomeScreen({ onSelect, onDemo, unlocked, onPaywall, count }) {
   const remaining=Math.max(0,FREE_DECISIONS-count);
   return(
     <div>
@@ -485,6 +540,14 @@ function HomeScreen({ onSelect, unlocked, onPaywall, count }) {
           <div style={{fontFamily:MONO,fontSize:11,letterSpacing:2,color:"#30D158"}}>CLUB ACTIF — ACCÈS COMPLET</div>
         </div>
       )}
+      <button onClick={onDemo} style={{width:"100%",background:CARD,border:`1px solid ${BORDER}`,borderRadius:16,padding:"16px",cursor:"pointer",textAlign:"left",fontFamily:SANS,display:"flex",alignItems:"center",gap:14,marginBottom:18}}>
+        <div style={{width:44,height:44,borderRadius:12,background:"rgba(255,255,255,0.06)",border:`1px solid ${BORDER}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,flexShrink:0,color:TEXT}}>▶</div>
+        <div style={{flex:1}}>
+          <div style={{fontFamily:SANS,fontSize:16,fontWeight:700,color:TEXT,marginBottom:3}}>Voir un exemple résolu</div>
+          <div style={{fontFamily:SANS,fontSize:13,color:"rgba(255,255,255,0.6)",lineHeight:1.35}}>Un vrai cas, un verdict complet. Gratuit, sans compter de décision.</div>
+        </div>
+        <div style={{fontFamily:MONO,fontSize:14,color:TEXT}}>→</div>
+      </button>
       <Lbl mb={12}>— Modules</Lbl>
       <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:24}}>
         {BASE_MODULES.map(m=>(
@@ -742,6 +805,7 @@ export default function App() {
   const [navTab,setNavTab]=useState("home");
   const [activeMod,setActiveMod]=useState(null);
   const [result,setResult]=useState(null);
+  const [resultForm,setResultForm]=useState(null);
   const [history,setHistory]=useState(getHistory());
   const [unlocked,setUnlockedState]=useState(getUnlocked());
   const [count,setCount]=useState(getCount());
@@ -766,10 +830,11 @@ export default function App() {
 
   const handleUnlock=()=>{ setUnlockedState(true); setShowPaywall(false); };
   const handleSelect=(m)=>{ setActiveMod(m); setScreen("form"); setResult(null); };
+  const openDemo=()=>{ setActiveMod(BASE_MODULES.find(m=>m.id===DEMO.moduleId)); setResult(null); setScreen("demo"); window.scrollTo(0,0); };
   const handleResult=(r,form)=>{
     const entry={id:Date.now(),date:new Date().toISOString(),mod:{id:activeMod.id,label:activeMod.label,icon:activeMod.icon,color:activeMod.color},form,result:r};
     pushHistory(entry); setHistory(getHistory());
-    setResult(r); setScreen("result");
+    setResult(r); setResultForm(form); setScreen("result");
   };
   const goHome=()=>{ setScreen("home"); setNavTab("home"); };
   const goNav=(t)=>{ setNavTab(t); setScreen(t); };
@@ -777,7 +842,7 @@ export default function App() {
 
   if(screen==="shared"&&sharedData) return <SharedView data={sharedData}/>;
 
-  const isFormNav=["form","result","loading"].includes(screen);
+  const isFormNav=["form","result","loading","demo"].includes(screen);
 
   return(
     <div style={{background:BG,minHeight:"100vh",fontFamily:SANS,color:TEXT,paddingBottom:72}}>
@@ -809,7 +874,7 @@ export default function App() {
         {isFormNav&&(
           <div style={{paddingBottom:10,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
             <button onClick={onBack} style={{background:"none",border:"none",color:activeMod?.color||MUTED,fontFamily:MONO,fontSize:11,letterSpacing:2,cursor:"pointer",padding:0}}>← RETOUR</button>
-            <div style={{fontFamily:MONO,fontSize:11,letterSpacing:3,color:MUTED}}>{screen==="form"?activeMod?.label:"RÉSULTAT"}</div>
+            <div style={{fontFamily:MONO,fontSize:11,letterSpacing:3,color:MUTED}}>{screen==="form"?activeMod?.label:screen==="demo"?"EXEMPLE":"RÉSULTAT"}</div>
             <div style={{width:60}}/>
           </div>
         )}
@@ -817,9 +882,10 @@ export default function App() {
 
       {/* CONTENU */}
       <div style={{maxWidth:620,margin:"0 auto",padding:"18px 16px"}}>
-        {screen==="home"&&<HomeScreen onSelect={handleSelect} unlocked={unlocked} onPaywall={()=>setShowPaywall(true)} count={count}/>}
+        {screen==="home"&&<HomeScreen onSelect={handleSelect} onDemo={openDemo} unlocked={unlocked} onPaywall={()=>setShowPaywall(true)} count={count}/>}
         {screen==="form"&&activeMod&&<FormScreen mod={activeMod} onResult={handleResult} onPaywall={()=>setShowPaywall(true)} unlocked={unlocked} count={count}/>}
-        {screen==="result"&&result&&activeMod&&<ResultScreen mod={activeMod} result={result} onHome={goHome} onNew={()=>setScreen("form")} unlocked={unlocked} onPaywall={()=>setShowPaywall(true)}/>}
+        {screen==="result"&&result&&activeMod&&<ResultScreen mod={activeMod} result={result} form={resultForm} onHome={goHome} onNew={()=>setScreen("form")} unlocked={unlocked} onPaywall={()=>setShowPaywall(true)}/>}
+        {screen==="demo"&&activeMod&&<DemoScreen mod={activeMod} onAnalyze={()=>handleSelect(activeMod)}/>}
         {screen==="history"&&<HistoryScreen history={history}/>}
         {screen==="profile"&&<ProfileScreen history={history} unlocked={unlocked} onPaywall={()=>setShowPaywall(true)}/>}
       </div>
@@ -827,7 +893,7 @@ export default function App() {
       {/* BOTTOM NAV */}
       <div style={{position:"fixed",bottom:0,left:0,right:0,background:BG,borderTop:`1px solid ${BORDER}`,display:"flex"}}>
         {[{id:"home",label:"MODULES",icon:"◎"},{id:"history",label:"HISTORIQUE",icon:"◷"},{id:"profile",label:"PROFIL",icon:"◈"}].map(t=>{
-          const active=t.id==="home"?["home","form","result"].includes(screen):screen===t.id;
+          const active=t.id==="home"?["home","form","result","demo"].includes(screen):screen===t.id;
           const ac=active?(activeMod?.color||"#C084FC"):"transparent";
           return(
             <button key={t.id} onClick={()=>t.id==="home"?goHome():goNav(t.id)} style={{flex:1,padding:"9px 0 11px",background:"transparent",border:"none",color:active?TEXT:MUTED,cursor:"pointer",fontFamily:MONO,fontSize:10,letterSpacing:3,display:"flex",flexDirection:"column",alignItems:"center",gap:3}}>
