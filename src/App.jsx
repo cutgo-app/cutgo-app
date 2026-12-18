@@ -7,12 +7,9 @@ const VALID_CODE_PREFIX = "CUTGO-";
 const SITE_URL = "www.cutgo.org";
 
 // ─── DESIGN TOKENS ────────────────────────────────────────────
-// Thème actif : ?theme=nuit|papier|brutal dans l'adresse (mémorisé sur l'appareil)
+// Thèmes : un seul pour l'instant (« nuit »). Pour en ajouter un, ajoute une entrée ici ; ?theme=<id> le teste.
 const THEMES = {
   nuit:   { sans:"'Inter','Helvetica Neue',Arial,sans-serif", mono:"'JetBrains Mono','Courier New',monospace", bg:"#0B0B0D", card:"#17171B", card2:"#1F1F24", border:"rgba(255,255,255,0.12)", muted:"#A9A9B3", text:"#F4F4F6", sub:"#D6D6DC", dim:"#9A9AA4", tint:"rgba(255,255,255,0.06)", ph:"#8A8A94", on:"#000000", onsub:"rgba(0,0,0,0.65)", overlay:"rgba(0,0,0,.9)", maxLs:1.5, square:false, remap:{} },
-  papier: { sans:"'Inter','Helvetica Neue',Arial,sans-serif", mono:"'JetBrains Mono','Courier New',monospace", bg:"#F4F2EC", card:"#FFFFFF", card2:"#F0EDE6", border:"#DDD9CF", muted:"#55555C", text:"#17171A", sub:"#33333A", dim:"#5E5E66", tint:"rgba(0,0,0,0.05)", ph:"#7A7A82", on:"#FFFFFF", onsub:"rgba(255,255,255,0.82)", overlay:"rgba(20,20,20,.55)", maxLs:1, square:false,
-            remap:{"#FF2D55":"#B0002A","#FF453A":"#B0002A","#FF6961":"#B0002A","#FFD60A":"#7A5200","#997700":"#7A5200","#0A84FF":"#0050B3","#30D158":"#1C7A3A","#BF5AF2":"#7A2FA8","#C084FC":"#7A2FA8","#FF9500":"#A04A00","#32ADE6":"#006A8E","#FF2D9C":"#A3005A"} },
-  brutal: { sans:"'Inter','Helvetica Neue',Arial,sans-serif", mono:"'Space Grotesk','Inter',sans-serif", bg:"#000000", card:"#000000", card2:"#111111", border:"#FFFFFF", muted:"#C8C8C8", text:"#FFFFFF", sub:"#E6E6E6", dim:"#BDBDBD", tint:"rgba(255,255,255,0.08)", ph:"#9A9A9A", on:"#000000", onsub:"rgba(0,0,0,0.7)", overlay:"rgba(0,0,0,.95)", maxLs:0.5, square:true, remap:{} },
 };
 const THEME_ID = (()=>{ try{
   const q=new URLSearchParams(window.location.search).get("theme");
