@@ -115,6 +115,21 @@ const getCount    = ()=> LS.get("cg_count",0);
 const addCount    = ()=> LS.set("cg_count",getCount()+1);
 const getUnlocked = ()=> LS.get("cg_unlocked",false);
 const setUnlocked = ()=> LS.set("cg_unlocked",true);
+// Licence Club : la clé est gardée et revérifiée (une fois par jour au maximum).
+const getLicense  = ()=> LS.get("cg_license","");
+const saveLicense = (k)=>{ LS.set("cg_license",k); LS.set("cg_lic_at",Date.now()); LS.set("cg_unlocked",true); LS.set("cg_lic_msg",""); };
+const lockClub    = (msg)=>{ LS.set("cg_unlocked",false); LS.set("cg_lic_msg",msg||""); };
+const getDeviceId = ()=>{ let d=LS.get("cg_device",""); if(!d){ try{ d=crypto.randomUUID(); }catch(e){ d="d-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,12); } LS.set("cg_device",d); } return d; };
+const accessBody  = ()=>({ licenseKey:getLicense()||undefined, deviceId:getDeviceId() });
+// Anciennes versions : « Club = oui » sans clé enregistrée → la clé est redemandée une fois.
+(()=>{ try{ if(getUnlocked()&&!getLicense()) lockClub("Mise à jour de sécurité : entre ta clé de licence (dans ton e-mail Gumroad) pour retrouver le Club."); }catch(e){} })();
+// Réponse serveur : synchronise le quota gratuit et l'état Club.
+const syncAccess  = (res,d)=>{
+  const rest=res.headers?.get?.("X-Free-Remaining");
+  if(rest!==null&&rest!==undefined&&rest!=="") LS.set("cg_count",Math.max(getCount(),FREE_DECISIONS-Number(rest)));
+  if(res.status===402&&d?.error==="club_required") lockClub(getLicense()?"Ton abonnement Club n'est plus actif.":"");
+  if(res.status===429&&d?.error==="quota") LS.set("cg_count",FREE_DECISIONS);
+};
 const getHistory  = ()=> LS.get("cg_history",[]);
 const pushHistory = (e)=>{ const h=getHistory(); h.unshift(e); if(h.length>50)h.pop(); LS.set("cg_history",h); };
 
@@ -264,8 +279,9 @@ function Paywall({ count, onClose, onUnlock }) {
     setErr(""); setChecking(true);
     try{
       const r=await fetch("/api/verify-license",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({licenseKey:c})});
-      const data=await r.json();
-      if(data.valid){ setUnlocked(); onUnlock(); }
+      const data=await r.json().catch(()=>({}));
+      if(!r.ok&&!data.reason){ setErr("Vérification impossible pour le moment. Réessaie."); return; }
+      if(data.valid){ saveLicense(c); onUnlock(); }
       else{ setErr(data.reason==="subscription_inactive"?"Abonnement inactif ou annulé.":"Code invalide. Vérifie ton email Gumroad."); }
     }catch(e){ setErr("Erreur de vérification. Réessaie."); }
     finally{ setChecking(false); }
@@ -274,6 +290,7 @@ function Paywall({ count, onClose, onUnlock }) {
     <div style={{position:"fixed",inset:0,background:OVERLAY,zIndex:200,display:"flex",alignItems:"center",justifyContent:"center",padding:20}}>
       <div style={{maxWidth:440,width:"100%",background:CARD,border:`1px solid ${BORDER}`,borderRadius:RD(20),padding:"32px 24px"}}>
         <Lbl mb={14}>Accès limité</Lbl>
+        {LS.get("cg_lic_msg","")&&<div role="status" style={{fontFamily:SANS,fontSize:14,color:TEXT,background:TINT,border:`1px solid ${BORDER}`,borderRadius:RD(10),padding:"10px 12px",marginBottom:14,lineHeight:1.45}}>{LS.get("cg_lic_msg","")}</div>}
         <div style={{fontFamily:SANS,fontSize:22,fontWeight:700,color:TEXT,marginBottom:8,lineHeight:1.2}}>{count>=FREE_DECISIONS?`Tes ${FREE_DECISIONS} décisions gratuites sont utilisées.`:"Mode exclusif Club."}</div>
         <div style={{fontFamily:SANS,fontSize:13,color:MUTED,marginBottom:22,lineHeight:1.6}}>7 jours offerts. Ensuite 9€/mois.</div>
         <div style={{background:CARD,border:`1px solid ${BORDER}`,borderRadius:RD(14),padding:"14px 16px",marginBottom:18}}>
@@ -400,8 +417,10 @@ function ResultScreen({ mod, result, form, onHome, onNew, unlocked, onPaywall })
     if(formatLoading) return;
     setFormatLoading(true); setActiveFormat(f);
     try{
-      const res=await fetch("/api/decide",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({moduleId:mod.id,format:f,result,form})});
-      const d=await res.json();
+      const res=await fetch("/api/decide",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({moduleId:mod.id,format:f,result,form,...accessBody()})});
+      const d=await res.json().catch(()=>({}));
+      syncAccess(res,d);
+      if(res.status===402){ setFormatLoading(false); setDisplayResult(result); setActiveFormat("STANDARD"); onPaywall(); return; }
       if(!res.ok||d.error) throw new Error(d.message||API_ERREUR);
       setDisplayResult(d);
     }catch(e){ setFormatError(e.message||API_ERREUR); setDisplayResult(result); setActiveFormat("STANDARD"); }
@@ -466,10 +485,13 @@ function FormScreen({ mod, onResult, onPaywall, unlocked, count }) {
     if(!unlocked&&count>=FREE_DECISIONS){ onPaywall(); return; }
     busy.current=true; setError(""); setLoading(true);
     try{
-      const res=await fetch("/api/decide",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({moduleId:mod.id,form})});
+      const res=await fetch("/api/decide",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({moduleId:mod.id,form,...accessBody()})});
       const d=await res.json().catch(()=>({}));
+      syncAccess(res,d);
+      if(res.status===402||res.status===429){ busy.current=false; setLoading(false); onPaywall(); return; }
       if(!res.ok||d.error||!d.verdict) throw new Error(d.message||API_ERREUR);
-      addCount(); onResult(d,{...form});
+      if(!res.headers.get("X-Free-Remaining")) addCount();
+      onResult(d,{...form});
     }catch(e){ setError(e.message||API_ERREUR); }
     busy.current=false; setLoading(false);
   };
@@ -837,6 +859,16 @@ export default function App() {
   useEffect(()=>{ setCount(getCount()); setUnlockedState(getUnlocked()); setHistory(getHistory()); },[screen]);
 
   const handleUnlock=()=>{ setUnlockedState(true); setShowPaywall(false); };
+  const openPaywall=()=>{ setCount(getCount()); setUnlockedState(getUnlocked()); setShowPaywall(true); };
+  // Revérifie la licence Club une fois par jour au maximum
+  useEffect(()=>{
+    const k=getLicense(); if(!k) return;
+    if(Date.now()-LS.get("cg_lic_at",0)<86400000) return;
+    fetch("/api/verify-license",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({licenseKey:k})})
+      .then(r=>r.ok?r.json():null)
+      .then(d=>{ if(!d) return; if(d.valid){ LS.set("cg_lic_at",Date.now()); LS.set("cg_unlocked",true); } else { lockClub(d.reason==="subscription_inactive"?"Ton abonnement Club n'est plus actif.":"Ta clé de licence n'est plus valide."); } setUnlockedState(getUnlocked()); })
+      .catch(()=>{});
+  },[]);
   const handleSelect=(m)=>{ setActiveMod(m); setScreen("form"); setResult(null); };
   const openDemo=()=>{ setActiveMod(BASE_MODULES.find(m=>m.id===DEMO.moduleId)); setResult(null); setScreen("demo"); window.scrollTo(0,0); };
   const handleResult=(r,form)=>{
@@ -890,12 +922,12 @@ export default function App() {
 
       {/* CONTENU */}
       <div style={{maxWidth:620,margin:"0 auto",padding:"18px 16px"}}>
-        {screen==="home"&&<HomeScreen onSelect={handleSelect} onDemo={openDemo} unlocked={unlocked} onPaywall={()=>setShowPaywall(true)} count={count}/>}
-        {screen==="form"&&activeMod&&<FormScreen mod={activeMod} onResult={handleResult} onPaywall={()=>setShowPaywall(true)} unlocked={unlocked} count={count}/>}
-        {screen==="result"&&result&&activeMod&&<ResultScreen mod={activeMod} result={result} form={resultForm} onHome={goHome} onNew={()=>setScreen("form")} unlocked={unlocked} onPaywall={()=>setShowPaywall(true)}/>}
+        {screen==="home"&&<HomeScreen onSelect={handleSelect} onDemo={openDemo} unlocked={unlocked} onPaywall={openPaywall} count={count}/>}
+        {screen==="form"&&activeMod&&<FormScreen mod={activeMod} onResult={handleResult} onPaywall={openPaywall} unlocked={unlocked} count={count}/>}
+        {screen==="result"&&result&&activeMod&&<ResultScreen mod={activeMod} result={result} form={resultForm} onHome={goHome} onNew={()=>setScreen("form")} unlocked={unlocked} onPaywall={openPaywall}/>}
         {screen==="demo"&&activeMod&&<DemoScreen mod={activeMod} onAnalyze={()=>handleSelect(activeMod)}/>}
         {screen==="history"&&<HistoryScreen history={history}/>}
-        {screen==="profile"&&<ProfileScreen history={history} unlocked={unlocked} onPaywall={()=>setShowPaywall(true)}/>}
+        {screen==="profile"&&<ProfileScreen history={history} unlocked={unlocked} onPaywall={openPaywall}/>}
       </div>
 
       {/* BOTTOM NAV */}

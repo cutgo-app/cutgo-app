@@ -2,7 +2,15 @@
 // Les prompts, les verdicts autorisés et la validation vivent ici, côté serveur.
 // Le navigateur envoie seulement : { moduleId, form } ou { moduleId, format, result, form }.
 
+import { statutClub, empreinte } from "../lib/license.js";
+import { storeActif, pipeline } from "../lib/store.js";
+
 export const config = { maxDuration: 60 };
+
+// Accès : modes exclusifs et formats réservés au Club ; décisions gratuites comptées côté serveur.
+export const MODES_CLUB = ["URGENCE", "HIGH_RISK", "MANIPULATION"];
+export const GRATUIT_PAR_APPAREIL = 3;   // = FREE_DECISIONS côté appli
+export const GRATUIT_PAR_IP_JOUR = 6;    // plafond anti-abus (effacer ses données ne redonne pas d'analyses)
 
 const MODEL = "claude-opus-4-5-20251101";
 const MAX_TOKENS = 1000;
@@ -323,6 +331,29 @@ export default async function handler(req, res) {
   if (!MODULES[moduleId]) return erreur(res, 400, "bad_module", "Module inconnu.");
   if (format && !FORMATS[format]) return erreur(res, 400, "bad_format", "Format inconnu.");
 
+  // ── Accès Club / quota gratuit ──
+  const licence = typeof body.licenseKey === "string" ? body.licenseKey : "";
+  const club = licence ? await statutClub(licence) : "invalid";
+  if (club === "unknown") console.warn(JSON.stringify({ evt: "cutgo_licence_unknown" }));
+  const estClub = club === "valid" || club === "unknown";
+  if (!estClub && (MODES_CLUB.includes(moduleId) || format)) {
+    return erreur(res, 402, "club_required", licence ? "Ton abonnement Club n'est plus actif." : "Réservé au Club.");
+  }
+  let cles = null, deja = null;
+  if (!estClub && !format && storeActif()) {
+    const ip = String(req.headers?.["x-forwarded-for"] || "").split(",")[0].trim() || req.socket?.remoteAddress || "inconnue";
+    const appareil = typeof body.deviceId === "string" && /^[A-Za-z0-9-]{8,64}$/.test(body.deviceId) ? body.deviceId : null;
+    cles = { app: appareil ? `free:dev:${appareil}` : null, ip: `free:ip:${empreinte(ip)}` };
+    try {
+      const [nApp, nIp] = await pipeline([["GET", cles.app || "free:dev:aucun"], ["GET", cles.ip]]);
+      deja = { app: cles.app ? Number(nApp || 0) : 0, ip: Number(nIp || 0) };
+      if (deja.app >= GRATUIT_PAR_APPAREIL || deja.ip >= GRATUIT_PAR_IP_JOUR) {
+        res.setHeader?.("X-Free-Remaining", "0");
+        return erreur(res, 429, "quota", "Tes décisions gratuites sont utilisées. Passe au Club pour continuer.");
+      }
+    } catch (e) { cles = null; console.warn(JSON.stringify({ evt: "cutgo_store_error", msg: e.message })); }
+  }
+
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) return erreur(res, 500, "config", "Service momentanément indisponible.");
 
@@ -354,6 +385,14 @@ export default async function handler(req, res) {
   try {
     const v = await genererVerdict({ apiKey, system, user, tool, regles, contexte: { module: moduleId, format: format || "STANDARD", urgence: form?.urgence || null } });
     if (v.hard.length) return erreur(res, 502, "invalid_response", "La réponse de l'IA était incomplète. Ta saisie est conservée : relance l'analyse.");
+    if (cles) {
+      try {
+        const cmds = [["INCR", cles.ip], ["EXPIRE", cles.ip, 86400, "NX"]];
+        if (cles.app) cmds.unshift(["INCR", cles.app]);
+        await pipeline(cmds);
+        res.setHeader?.("X-Free-Remaining", String(Math.max(0, GRATUIT_PAR_APPAREIL - (deja.app + 1))));
+      } catch (e) { console.warn(JSON.stringify({ evt: "cutgo_store_error", msg: e.message })); }
+    }
     return res.status(200).json(v.value);
   } catch (e) {
     console.error(JSON.stringify({ evt: "cutgo_decide_error", module: moduleId, status: e.status || null, type: e.type || e.message }));
