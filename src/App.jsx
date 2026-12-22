@@ -22,6 +22,7 @@ const FS = (n)=> n<=9?11:12;                              // tailles minimales l
 const LSP = (n)=> Math.min(n,TH.maxLs);                    // espacement des lettres
 const RD = (n)=> TH.square?0:n;                           // coins
 const SANS=TH.sans, MONO=TH.mono, BG=TH.bg, CARD=TH.card, CARD2=TH.card2, BORDER=TH.border, MUTED=TH.muted, TEXT=TH.text;
+const NAV_ON="#F2F2F2", NAV_OFF="#9A9AA4";
 const SUB=TH.sub, DIM=TH.dim, TINT=TH.tint, PH=TH.ph, ON=TH.on, ONSUB=TH.onsub, OVERLAY=TH.overlay;
 
 // ─── MODULES ──────────────────────────────────────────────────
@@ -109,6 +110,28 @@ const API_ERREUR = "Erreur. Ta saisie est conservée : réessaie.";
 const VC = { QUITTE:P("#FF453A"),"PRENDS DU RECUL":P("#FFD60A"),RESTE:P("#30D158"),REFUSE:P("#FF453A"),ATTENDS:P("#FFD60A"),INVESTIS:P("#30D158"),STOP:P("#FF453A"),TEST:P("#FFD60A"),LANCE:P("#30D158"),OPTIMISE:P("#FFD60A"),PUBLIE:P("#30D158"),"PRÉPARE":P("#FFD60A"),ACCEPTE:P("#30D158"),GO:P("#30D158"),DANGER:P("#FF453A"),"RISQUE MODÉRÉ":P("#FFD60A"),ACCEPTABLE:P("#30D158"),"MANIPULATION DÉTECTÉE":P("#FF453A"),SUSPECT:P("#FFD60A"),SAIN:P("#30D158") };
 const SC = { SAIN:P("#30D158"),INSTABLE:P("#FFD60A"),TOXIQUE:P("#FF453A"),RENTABLE:P("#30D158"),"RISQUÉ":P("#FFD60A"),MAUVAIS:P("#FF453A"),SCALABLE:P("#30D158"),FAIBLE:P("#FF453A"),"À TESTER":P("#FFD60A"),VIRAL:P("#30D158"),MOYEN:P("#FFD60A"),INVISIBLE:P("#FF453A"),"ÉVOLUTIF":P("#30D158"),STABLE:P("#FFD60A"),"BLOQUÉ":P("#FF453A"),CRITIQUE:P("#FF453A"),URGENT:P("#FFD60A"),DANGER:P("#FF453A"),ATTENTION:P("#FFD60A"),OK:P("#30D158"),SUSPECT:P("#FFD60A") };
 
+
+// ─── ICÔNES (SVG au trait, une seule source pour toute l'appli) ──
+// Grille 24×24, trait 2, extrémités arrondies : même gabarit pour les 5 modules et la navigation.
+const ICON_PATHS = {
+  LOVE:     <path d="M12 20.3s-7.6-4.7-7.6-10.4A4.4 4.4 0 0 1 12 7.2a4.4 4.4 0 0 1 7.6 2.7c0 5.7-7.6 10.4-7.6 10.4z"/>,
+  MONEY:    <><circle cx="12" cy="12" r="8.6"/><path d="M15.4 9.1a3.9 3.9 0 1 0 0 5.8"/><path d="M7.6 11h5.2M7.6 13h5.2"/></>,
+  BUSINESS: <><rect x="3.8" y="13.6" width="4" height="6.6" rx="1"/><rect x="10" y="9.4" width="4" height="10.8" rx="1"/><rect x="16.2" y="4.6" width="4" height="15.6" rx="1"/></>,
+  CREATOR:  <><rect x="3.6" y="10.2" width="16.8" height="10" rx="1.6"/><path d="M3.4 10.2 19.6 6.6l-.8-3.2L2.7 7z"/><path d="M7.4 6.1l1.9 3.1M11.6 5.2l1.9 3.1M15.8 4.2l1.9 3.1"/></>,
+  CAREER:   <><rect x="3.2" y="7.4" width="17.6" height="12.6" rx="2"/><path d="M9 7.4V5.6A1.6 1.6 0 0 1 10.6 4h2.8A1.6 1.6 0 0 1 15 5.6v1.8"/><path d="M3.2 12.6h7.1M13.7 12.6h7.1"/><rect x="10.3" y="11.2" width="3.4" height="2.9" rx=".6"/></>,
+  NAV_HOME:    <><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></>,
+  NAV_HISTORY: <><circle cx="12" cy="12" r="8.6"/><path d="M12 7.4V12l3.2 2"/></>,
+  NAV_PROFILE: <><circle cx="12" cy="8.4" r="3.8"/><path d="M4.8 20.2a7.2 7.2 0 0 1 14.4 0"/></>,
+};
+function Icon({ name, size=24, color="currentColor" }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" style={{display:"block",flexShrink:0}}>{ICON_PATHS[name]}</svg>;
+}
+// Icône d'un module : SVG pour les 5 modules (y compris les anciennes entrées d'historique), symbole d'origine pour les modes Club.
+function ModIcon({ mod, size=24, color }) {
+  if(mod&&ICON_PATHS[mod.id]&&!mod.id.startsWith("NAV_")) return <Icon name={mod.id} size={size} color={color||mod.color}/>;
+  return <span style={{fontSize:Math.round(size*0.85),lineHeight:1,color:color||mod?.color}}>{mod?.icon}</span>;
+}
+
 // ─── STORAGE ──────────────────────────────────────────────────
 const LS = { get:(k,d)=>{ try{ const v=localStorage.getItem(k); return v!==null?JSON.parse(v):d; }catch(e){ return d; } }, set:(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} } };
 const getCount    = ()=> LS.get("cg_count",0);
@@ -186,7 +209,7 @@ function FollowupModal({ entry, total, current, onAnswer, onLater }) {
         </div>
         {/* Module + date */}
         <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:10}}>
-          <div style={{width:34,height:34,borderRadius:RD(9),background:`${entry.mod?.color}20`,border:`1px solid ${entry.mod?.color}35`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:16}}>{entry.mod?.icon}</div>
+          <div style={{width:34,height:34,borderRadius:RD(9),background:`${entry.mod?.color}20`,border:`1px solid ${entry.mod?.color}35`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:16}}><ModIcon mod={entry.mod} size={21}/></div>
           <div style={{fontFamily:MONO,fontSize:FS(10),letterSpacing:LSP(2),color:entry.mod?.color}}>{entry.mod?.label}</div>
           <div style={{fontFamily:MONO,fontSize:FS(9),color:DIM,marginLeft:"auto"}}>{age} jours plus tôt</div>
         </div>
@@ -487,7 +510,7 @@ function FormScreen({ mod, onResult, onPaywall, unlocked, count }) {
   return(
     <div>
       <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:20,paddingBottom:16,borderBottom:`1px solid ${BORDER}`}}>
-        <div style={{width:44,height:44,borderRadius:RD(12),background:`${mod.color}18`,border:`1px solid ${mod.color}25`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,flexShrink:0}}>{mod.icon}</div>
+        <div style={{width:44,height:44,borderRadius:RD(12),background:`${mod.color}18`,border:`1px solid ${mod.color}25`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,flexShrink:0}}><ModIcon mod={mod} size={28}/></div>
         <div style={{flex:1}}>
           <div style={{fontFamily:MONO,fontSize:12,fontWeight:700,letterSpacing:LSP(2),color:TEXT,marginBottom:3}}>{mod.label}</div>
           <div style={{fontFamily:MONO,fontSize:FS(9),color:MUTED,letterSpacing:LSP(1)}}>{mod.desc}</div>
@@ -561,7 +584,7 @@ function HomeScreen({ onSelect, onDemo, unlocked, onPaywall, count }) {
         {BASE_MODULES.map(m=>(
           <button key={m.id} onClick={()=>onSelect(m)} style={{background:CARD,border:`1px solid ${BORDER}`,borderLeft:`3px solid ${m.color}`,borderRadius:RD(16),padding:"16px",cursor:"pointer",textAlign:"left",fontFamily:SANS,display:"flex",alignItems:"center",gap:14}}
             onMouseEnter={e=>e.currentTarget.style.background=CARD2} onMouseLeave={e=>e.currentTarget.style.background=CARD}>
-            <div style={{width:44,height:44,borderRadius:RD(12),background:`${m.color}15`,border:`2px solid ${m.color}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:22,flexShrink:0,color:m.color}}>{m.icon}</div>
+            <div style={{width:44,height:44,borderRadius:RD(12),background:`${m.color}15`,border:`2px solid ${m.color}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:22,flexShrink:0,color:m.color}}><ModIcon mod={m} size={28}/></div>
             <div style={{flex:1}}>
               <div style={{fontFamily:SANS,fontSize:16,fontWeight:700,letterSpacing:-0.1,color:TEXT,marginBottom:3,textTransform:"capitalize"}}>{m.label.toLowerCase()}</div>
               <div style={{fontFamily:SANS,fontSize:13,color:MUTED,lineHeight:1.35}}>{m.desc}</div>
@@ -604,7 +627,7 @@ function HistoryScreen({ history }) {
       <div>
         <button onClick={()=>setSelected(null)} style={{background:"none",border:"none",color:selected.mod?.color||MUTED,fontFamily:MONO,fontSize:FS(11),letterSpacing:LSP(2),cursor:"pointer",padding:0,marginBottom:18}}>← HISTORIQUE</button>
         <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:18,paddingBottom:14,borderBottom:`1px solid ${BORDER}`}}>
-          <div style={{width:40,height:40,borderRadius:RD(10),background:`${selected.mod?.color||DIM}18`,border:`2px solid ${selected.mod?.color||DIM}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,color:selected.mod?.color||DIM}}>{selected.mod?.icon||"◎"}</div>
+          <div style={{width:40,height:40,borderRadius:RD(10),background:`${selected.mod?.color||DIM}18`,border:`2px solid ${selected.mod?.color||DIM}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,color:selected.mod?.color||DIM}}>{selected.mod?<ModIcon mod={selected.mod} size={25}/>:"◎"}</div>
           <div>
             <div style={{fontFamily:MONO,fontSize:FS(11),fontWeight:700,letterSpacing:LSP(2),color:selected.mod?.color||TEXT}}>{selected.mod?.label}</div>
             <div style={{fontFamily:MONO,fontSize:FS(11),color:MUTED}}>{new Date(selected.date).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</div>
@@ -664,7 +687,7 @@ function HistoryScreen({ history }) {
           {history.map((h,i)=>(
             <button key={h.id||i} onClick={()=>setSelected(h)} style={{background:CARD,border:`1px solid ${BORDER}`,borderRadius:RD(16),padding:"14px 16px",cursor:"pointer",textAlign:"left",fontFamily:SANS,display:"flex",gap:12,alignItems:"center"}}
               onMouseEnter={e=>e.currentTarget.style.background=CARD2} onMouseLeave={e=>e.currentTarget.style.background=CARD}>
-              <div style={{width:40,height:40,borderRadius:RD(10),background:`${h.mod?.color||DIM}18`,border:`2px solid ${h.mod?.color||DIM}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,flexShrink:0,color:h.mod?.color||DIM}}>{h.mod?.icon||"◎"}</div>
+              <div style={{width:40,height:40,borderRadius:RD(10),background:`${h.mod?.color||DIM}18`,border:`2px solid ${h.mod?.color||DIM}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,flexShrink:0,color:h.mod?.color||DIM}}>{h.mod?<ModIcon mod={h.mod} size={25}/>:"◎"}</div>
               <div style={{flex:1,minWidth:0}}>
                 <div style={{display:"flex",alignItems:"center",gap:7,marginBottom:4}}>
                   <div style={{fontFamily:MONO,fontSize:12,fontWeight:700,color:VC[h.result?.verdict]||h.mod?.color||TEXT}}>{h.result?.verdict}</div>
@@ -761,7 +784,7 @@ function ProfileScreen({ history, unlocked, onPaywall }) {
         <Crd style={{marginBottom:9}}>
           <Lbl>Module préféré</Lbl>
           <div style={{display:"flex",alignItems:"center",gap:12}}>
-            <div style={{width:44,height:44,borderRadius:RD(12),background:`${favMod.color}18`,border:`1px solid ${favMod.color}25`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:22}}>{favMod.icon}</div>
+            <div style={{width:44,height:44,borderRadius:RD(12),background:`${favMod.color}18`,border:`1px solid ${favMod.color}25`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:22}}><ModIcon mod={favMod} size={28}/></div>
             <div>
               <div style={{fontFamily:MONO,fontSize:13,fontWeight:700,letterSpacing:LSP(2),color:favMod.color}}>{favMod.label}</div>
               <div style={{fontFamily:MONO,fontSize:FS(11),color:MUTED,marginTop:3}}>{favCount} décision{favCount>1?"s":""}</div>
@@ -776,7 +799,7 @@ function ProfileScreen({ history, unlocked, onPaywall }) {
         {BASE_MODULES.map(m=>{ const c=byMod[m.id]||0; const pct=total>0?Math.round((c/total)*100):0; return(
           <div key={m.id} style={{marginBottom:10}}>
             <div style={{display:"flex",justifyContent:"space-between",marginBottom:5}}>
-              <div style={{display:"flex",alignItems:"center",gap:8}}><span style={{fontSize:13}}>{m.icon}</span><span style={{fontFamily:MONO,fontSize:FS(11),letterSpacing:LSP(1),color:MUTED}}>{m.label}</span></div>
+              <div style={{display:"flex",alignItems:"center",gap:8}}><ModIcon mod={m} size={16}/><span style={{fontFamily:MONO,fontSize:FS(11),letterSpacing:LSP(1),color:MUTED}}>{m.label}</span></div>
               <div style={{fontFamily:MONO,fontSize:FS(11),color:MUTED}}>{c}</div>
             </div>
             <div style={{height:3,background:CARD2,borderRadius:RD(2)}}>
@@ -853,7 +876,7 @@ export default function App() {
   const isFormNav=["form","result","loading","demo"].includes(screen);
 
   return(
-    <div style={{background:BG,minHeight:"100vh",fontFamily:SANS,color:TEXT,paddingBottom:72}}>
+    <div style={{background:BG,minHeight:"100vh",fontFamily:SANS,color:TEXT,paddingBottom:"calc(80px + env(safe-area-inset-bottom))"}}>
       <style>{`@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;700&display=swap");*{box-sizing:border-box}html,body{background:${BG}!important}button{transition:background .12s}input,textarea{color:${TEXT}!important;font-size:16px!important}input::placeholder,textarea::placeholder{color:${PH}!important}::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:${BORDER}}`}</style>
 
       {showPaywall&&<Paywall count={count} onClose={()=>setShowPaywall(false)} onUnlock={handleUnlock}/>}
@@ -899,19 +922,19 @@ export default function App() {
       </div>
 
       {/* BOTTOM NAV */}
-      <div style={{position:"fixed",bottom:0,left:0,right:0,background:BG,borderTop:`1px solid ${BORDER}`,display:"flex"}}>
-        {[{id:"home",label:"MODULES",icon:"◎"},{id:"history",label:"HISTORIQUE",icon:"◷"},{id:"profile",label:"PROFIL",icon:"◈"}].map(t=>{
+      <nav aria-label="Navigation principale" style={{position:"fixed",bottom:0,left:0,right:0,background:BG,borderTop:`1px solid ${BORDER}`,display:"flex",paddingBottom:"env(safe-area-inset-bottom)"}}>
+        {[{id:"home",label:"MODULES",icon:"NAV_HOME"},{id:"history",label:"HISTORIQUE",icon:"NAV_HISTORY"},{id:"profile",label:"PROFIL",icon:"NAV_PROFILE"}].map(t=>{
           const active=t.id==="home"?["home","form","result","demo"].includes(screen):screen===t.id;
-          const ac=active?(activeMod?.color||P("#C084FC")):"transparent";
+          const c=active?NAV_ON:NAV_OFF;
           return(
-            <button key={t.id} onClick={()=>t.id==="home"?goHome():goNav(t.id)} style={{flex:1,padding:"9px 0 11px",background:"transparent",border:"none",color:active?TEXT:MUTED,cursor:"pointer",fontFamily:MONO,fontSize:FS(10),letterSpacing:LSP(3),display:"flex",flexDirection:"column",alignItems:"center",gap:3}}>
-              <div style={{width:22,height:2,borderRadius:RD(1),background:ac,marginBottom:3,transition:"all .2s"}}/>
-              <span style={{fontSize:16}}>{t.icon}</span>
+            <button key={t.id} onClick={()=>t.id==="home"?goHome():goNav(t.id)} aria-current={active?"page":undefined} style={{flex:1,minHeight:60,padding:"0 0 10px",background:"transparent",border:"none",color:c,cursor:"pointer",fontFamily:MONO,fontSize:FS(10),fontWeight:600,letterSpacing:LSP(2),whiteSpace:"nowrap",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"flex-start",gap:4,WebkitTapHighlightColor:"transparent"}}>
+              <div style={{width:22,height:2,borderRadius:RD(1),background:active?NAV_ON:"transparent",marginBottom:6,transition:"background .2s"}}/>
+              <Icon name={t.icon} size={22} color={c}/>
               {t.label}
             </button>
           );
         })}
-      </div>
+      </nav>
     </div>
   );
 }
