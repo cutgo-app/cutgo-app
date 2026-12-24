@@ -162,6 +162,14 @@ const saveSuivi   = (id,rep)=>{ const s=getSuivis(); s[id]=rep; LS.set("cg_suivi
 
 const delaiSuivi  = (urgence)=> urgence==="élevée"?7:urgence==="faible"?90:30;
 
+// État du suivi d'une décision : réponse donnée, à faire maintenant, ou jours restants
+const etatSuivi = (h)=>{
+  const rep=getSuivis()[h.id];
+  const age=(Date.now()-new Date(h.date).getTime())/(1000*3600*24);
+  const reste=Math.max(0,Math.ceil(delaiSuivi(h.form?.urgence||"moyenne")-age));
+  return { rep, du:rep===undefined&&reste===0, reste };
+};
+
 const getAFollowUp = (history)=>{
   const suivis=getSuivis();
   return history.filter(h=>{
@@ -198,7 +206,7 @@ const calcStreak = (history)=>{
 // ─── SHARE ────────────────────────────────────────────────────
 const encShare = (d)=>{ try{ return btoa(encodeURIComponent(JSON.stringify(d))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }catch(e){ return null; } };
 const decShare = (s)=>{ try{ const b=s.replace(/-/g,"+").replace(/_/g,"/"); const p=b+"===".slice(0,(4-b.length%4)%4); return JSON.parse(decodeURIComponent(atob(p))); }catch(e){ return null; } };
-const buildShareLink = (mod,result)=>{ const enc=encShare({v:result.verdict,s:result.signal,a:result.action,ml:mod.label,mc:mod.color,mi:mod.icon}); return enc?`https://${SITE_URL}/#s/${enc}`:`https://${SITE_URL}`; };
+const buildShareLink = (mod,result)=>{ const enc=encShare({v:result.verdict,s:result.signal,ml:mod.label,mc:mod.color,mi:mod.icon}); return enc?`https://${SITE_URL}/#s/${enc}`:`https://${SITE_URL}`; };
 
 // ─── UI ATOMS ─────────────────────────────────────────────────
 const Lbl = ({children,color,mb=10})=> <div style={{fontFamily:MONO,fontSize:FS(11),letterSpacing:LSP(4),color:color||MUTED,marginBottom:mb,textTransform:"uppercase"}}>{children}</div>;
@@ -275,10 +283,10 @@ function SharedView({ data }) {
             <div style={{fontFamily:MONO,fontSize:FS(9),color:sc,letterSpacing:LSP(2)}}>{data.s}</div>
           </div>
         </div>
-        <Crd>
+        {data.a&&<Crd>
           <Lbl>L'action recommandée</Lbl>
           <div style={{fontFamily:SANS,fontSize:14,fontWeight:600,color:TEXT,lineHeight:1.5,fontStyle:"italic"}}>« {data.a} »</div>
-        </Crd>
+        </Crd>}
         <div style={{background:CARD2,border:`1px solid ${BORDER}`,borderRadius:RD(16),padding:"24px 20px",textAlign:"center"}}>
           <Lbl mb={12}>Et toi ?</Lbl>
           <div style={{fontFamily:SANS,fontSize:18,fontWeight:700,color:TEXT,marginBottom:8,lineHeight:1.3}}>Qu'est-ce que l'IA te dirait à toi ?</div>
@@ -317,7 +325,7 @@ function Paywall({ count, onClose, onUnlock }) {
         <div style={{fontFamily:SANS,fontSize:22,fontWeight:700,color:TEXT,marginBottom:8,lineHeight:1.2}}>{count>=FREE_DECISIONS?`Tes ${FREE_DECISIONS} décisions gratuites sont utilisées.`:"Mode exclusif Club."}</div>
         <div style={{fontFamily:SANS,fontSize:13,color:MUTED,marginBottom:22,lineHeight:1.6}}>7 jours offerts. Ensuite 9€/mois.</div>
         <div style={{background:CARD,border:`1px solid ${BORDER}`,borderRadius:RD(14),padding:"14px 16px",marginBottom:18}}>
-          {["Décisions illimitées","Historique complet","3 modes exclusifs : URGENCE, HIGH RISK, MANIPULATION","Formats BRUTAL / RAPIDE / STRATÉGIQUE","6 exemples de scénarios par module"].map((f,i)=>(
+          {["Décisions illimitées","3 modes exclusifs : URGENCE, HIGH RISK, MANIPULATION","Formats BRUTAL / RAPIDE / STRATÉGIQUE"].map((f,i)=>(
             <div key={i} style={{fontFamily:SANS,fontSize:14,color:MUTED,marginBottom:5,display:"flex",gap:10,lineHeight:1.4}}><span style={{color:P("#30D158")}}>✓</span>{f}</div>
           ))}
         </div>
@@ -359,7 +367,7 @@ function ShareModal({ mod, result, onClose }) {
         <button onClick={copy} style={{width:"100%",padding:"15px 0",background:copied?P("#30D158"):TEXT,border:"none",borderRadius:RD(14),color:BG,fontFamily:MONO,fontSize:FS(11),fontWeight:900,letterSpacing:LSP(3),cursor:"pointer",marginBottom:10}}>
           {copied?"✓ LIEN COPIÉ !":"COPIER LE LIEN"}
         </button>
-        <div style={{fontFamily:SANS,fontSize:12,color:MUTED,textAlign:"center",lineHeight:1.6,marginBottom:14}}>Ton ami ouvre le lien et voit ton verdict.<br/>Un bouton l'invite à tester l'appli.</div>
+        <div style={{fontFamily:SANS,fontSize:12,color:MUTED,textAlign:"center",lineHeight:1.6,marginBottom:14}}>Ton ami voit seulement ce qui est affiché ci-dessus.<br/>Ta situation et l'action conseillée restent privées.</div>
         <button onClick={onClose} style={{background:"none",border:"none",color:DIM,fontFamily:MONO,fontSize:FS(11),cursor:"pointer",display:"block",width:"100%",textAlign:"center",letterSpacing:LSP(2)}}>Fermer</button>
       </div>
     </div>
@@ -490,8 +498,24 @@ function ResultScreen({ mod, result, form, onHome, onNew, unlocked, onPaywall })
   );
 }
 
+// ─── SOLDE GRATUIT ────────────────────────────────────────────
+function Solde({ count, onPaywall, onDemo }) {
+  const reste=Math.max(0,FREE_DECISIONS-count);
+  if(reste>0) return <div style={{fontFamily:SANS,fontSize:14,color:SUB,marginBottom:16}}>{reste} décision{reste>1?"s":""} gratuite{reste>1?"s":""} restante{reste>1?"s":""}</div>;
+  const b={flex:1,minHeight:46,borderRadius:RD(12),fontFamily:SANS,fontSize:14,fontWeight:700,cursor:"pointer"};
+  return(
+    <div style={{background:CARD,border:`1px solid ${BORDER}`,borderRadius:RD(14),padding:16,marginBottom:18}}>
+      <div style={{fontFamily:SANS,fontSize:15,fontWeight:600,color:TEXT,lineHeight:1.4,marginBottom:12}}>Tes décisions gratuites sont utilisées. Il faut le Club pour lancer une nouvelle analyse.</div>
+      <div style={{display:"flex",gap:9}}>
+        <button onClick={onPaywall} style={{...b,background:TEXT,border:"none",color:BG}}>Voir le Club</button>
+        <button onClick={onDemo} style={{...b,background:"transparent",border:`1px solid ${BORDER}`,color:TEXT}}>Voir la démo</button>
+      </div>
+    </div>
+  );
+}
+
 // ─── FORMULAIRE ───────────────────────────────────────────────
-function FormScreen({ mod, onResult, onPaywall, unlocked, count }) {
+function FormScreen({ mod, onResult, onPaywall, onDemo, unlocked, count }) {
   const [form,setForm]=useState({situation:"",optionA:"",optionB:"",optionC:"",urgence:"moyenne",objectif:"",peur:""});
   const [loading,setLoading]=useState(false);
   const [error,setError]=useState("");
@@ -543,6 +567,7 @@ function FormScreen({ mod, onResult, onPaywall, unlocked, count }) {
           </button>
         )}
       </div>
+      {!unlocked&&<Solde count={count} onPaywall={onPaywall} onDemo={onDemo}/>}
       {showScenarios&&SCENARIOS[mod.id]&&(
         <div style={{background:CARD,border:`1px solid ${BORDER}`,borderRadius:RD(14),marginBottom:16,overflow:"hidden"}}>
           <div style={{fontFamily:MONO,fontSize:FS(11),letterSpacing:LSP(3),color:MUTED,padding:"12px 14px",borderBottom:`1px solid ${BORDER}`}}>CHARGER UN EXEMPLE</div>
@@ -640,6 +665,40 @@ function HomeScreen({ onSelect, onDemo, unlocked, onPaywall, count }) {
 }
 
 // ─── HISTORIQUE ───────────────────────────────────────────────
+function SuiviCard({ entry }) {
+  const [,refresh]=useState(0);
+  const [edit,setEdit]=useState(false);
+  const e=etatSuivi(entry);
+  const answer=(r)=>{ saveSuivi(entry.id,r); setEdit(false); refresh(n=>n+1); };
+  const btn=(c)=>({minHeight:48,background:`${c}18`,border:`2px solid ${c}`,borderRadius:RD(12),color:c,fontFamily:SANS,fontSize:15,fontWeight:700,cursor:"pointer"});
+  const lien={background:"none",border:"none",color:SUB,fontFamily:SANS,fontSize:14,textDecoration:"underline",cursor:"pointer",padding:0,minHeight:44};
+  const txt={fontFamily:SANS,fontSize:15,color:TEXT,lineHeight:1.45};
+  return(
+    <Crd style={{marginBottom:9}}>
+      <Lbl>Suivi</Lbl>
+      {(e.du||edit)?(
+        <>
+          <div style={{...txt,fontWeight:600,marginBottom:12}}>Tu as mis cette décision en action ?</div>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:9}}>
+            <button onClick={()=>answer("oui")} style={btn(P("#30D158"))}>Oui</button>
+            <button onClick={()=>answer("non")} style={btn(P("#FF6961"))}>Non</button>
+          </div>
+        </>
+      ):e.rep!==undefined?(
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}>
+          <div style={{...txt,color:e.rep==="oui"?P("#30D158"):P("#FF6961")}}>{e.rep==="oui"?"✓ Tu l'as fait":"✗ Tu ne l'as pas fait"}</div>
+          <button onClick={()=>setEdit(true)} style={lien}>Modifier</button>
+        </div>
+      ):(
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}>
+          <div style={txt}>Prévu dans {e.reste} jour{e.reste>1?"s":""}</div>
+          <button onClick={()=>answer("oui")} style={lien}>C'est déjà fait</button>
+        </div>
+      )}
+    </Crd>
+  );
+}
+
 function HistoryScreen({ history }) {
   const [selected,setSelected]=useState(null);
   if(selected){
@@ -655,6 +714,7 @@ function HistoryScreen({ history }) {
             <div style={{fontFamily:MONO,fontSize:FS(11),color:MUTED}}>{new Date(selected.date).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</div>
           </div>
         </div>
+        <SuiviCard key={selected.id} entry={selected}/>
         {/* Situation */}
         <Crd style={{marginBottom:9}}>
           <Lbl>Situation</Lbl>
@@ -723,13 +783,11 @@ function HistoryScreen({ history }) {
               <div style={{textAlign:"right",flexShrink:0}}>
                 <div style={{fontFamily:MONO,fontSize:FS(10),color:DIM,marginBottom:2}}>{h.mod?.label}</div>
                 {(()=>{
-                  const suivis=getSuivis();
-                  const age=(Date.now()-new Date(h.date).getTime())/(1000*3600*24);
-                  const delai=delaiSuivi(h.form?.urgence||"moyenne");
-                  if(suivis[h.id]==="oui") return <div style={{fontFamily:MONO,fontSize:FS(9),color:P("#30D158")}}>✓ FAIT</div>;
-                  if(suivis[h.id]==="non") return <div style={{fontFamily:MONO,fontSize:FS(9),color:P("#FF453A")}}>✗ PAS FAIT</div>;
-                  if(age>=delai) return <div style={{fontFamily:MONO,fontSize:FS(9),color:P("#FFD60A")}}>⟳ SUIVI</div>;
-                  return <div style={{fontFamily:MONO,fontSize:FS(9),color:DIM}}>{Math.max(0,Math.round(delai-age))}j</div>;
+                  const e=etatSuivi(h); const st={fontFamily:SANS,fontSize:12};
+                  if(e.rep==="oui") return <div style={{...st,color:P("#30D158")}}>✓ Fait</div>;
+                  if(e.rep==="non") return <div style={{...st,color:P("#FF453A")}}>✗ Pas fait</div>;
+                  if(e.du) return <div style={{...st,color:P("#FFD60A"),fontWeight:700}}>Répondre au suivi</div>;
+                  return <div style={{...st,color:DIM}}>Suivi dans {e.reste} j</div>;
                 })()}
               </div>
             </button>
@@ -741,7 +799,7 @@ function HistoryScreen({ history }) {
 }
 
 // ─── PROFIL ───────────────────────────────────────────────────
-function ProfileScreen({ history, unlocked, onPaywall }) {
+function ProfileScreen({ history, unlocked, onPaywall, onHistory }) {
   const total=history.length;
   const byMod={};
   ALL_MODULES.forEach(m=>byMod[m.id]=0);
@@ -750,6 +808,7 @@ function ProfileScreen({ history, unlocked, onPaywall }) {
   const negV=["QUITTE","REFUSE","STOP","DANGER","MANIPULATION DÉTECTÉE"];
   history.forEach(h=>{ if(byMod[h.mod?.id]!==undefined)byMod[h.mod.id]++; const v=h.result?.verdict||""; if(posV.some(p=>v.includes(p)))pos++; else if(negV.some(n=>v.includes(n)))neg++; });
   const fav=Object.entries(byMod).sort((a,b)=>b[1]-a[1])[0];
+  const aFaire=getAFollowUp(history).length;
   const favMod=ALL_MODULES.find(m=>m.id===fav?.[0]);
   const favCount=fav?.[1]||0;
   const score=calcScore(history);
@@ -770,6 +829,10 @@ function ProfileScreen({ history, unlocked, onPaywall }) {
         ))}
       </div>
 
+      {aFaire>0&&(
+        <button onClick={onHistory} style={{width:"100%",minHeight:48,background:CARD,border:`1px solid ${P("#FFD60A")}`,borderRadius:RD(14),padding:"12px 16px",marginBottom:9,color:TEXT,fontFamily:SANS,fontSize:15,fontWeight:600,textAlign:"left",cursor:"pointer"}}>{aFaire} suivi{aFaire>1?"s":""} à remplir dans l'Historique →</button>
+      )}
+
       {/* Score de lucidité + Streak côte à côte */}
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:9,marginBottom:9}}>
         {/* Score */}
@@ -783,7 +846,7 @@ function ProfileScreen({ history, unlocked, onPaywall }) {
             <text x={40} y={45} textAnchor="middle" fill={score.color} fontSize={18} fontWeight={800} fontFamily="sans-serif">{score.score}</text>
           </svg>
           <div style={{fontFamily:MONO,fontSize:FS(10),fontWeight:700,color:score.color,letterSpacing:LSP(2)}}>{score.niveau}</div>
-          <div style={{fontFamily:SANS,fontSize:FS(10),color:MUTED,marginTop:4}}>{score.total>0?`${score.oui}/${score.total} décisions suivies`:"Réponds aux suivis"}</div>
+          <div style={{fontFamily:SANS,fontSize:FS(10),color:MUTED,marginTop:4}}>{score.total>0?`${score.oui}/${score.total} décisions suivies`:"Aucun suivi rempli"}</div>
         </div>
 
         {/* Streak */}
@@ -946,11 +1009,11 @@ export default function App() {
       {/* CONTENU */}
       <div style={{maxWidth:620,margin:"0 auto",padding:"18px 16px"}}>
         {screen==="home"&&<HomeScreen onSelect={handleSelect} onDemo={openDemo} unlocked={unlocked} onPaywall={openPaywall} count={count}/>}
-        {screen==="form"&&activeMod&&<FormScreen mod={activeMod} onResult={handleResult} onPaywall={openPaywall} unlocked={unlocked} count={count}/>}
+        {screen==="form"&&activeMod&&<FormScreen mod={activeMod} onResult={handleResult} onDemo={openDemo} onPaywall={openPaywall} unlocked={unlocked} count={count}/>}
         {screen==="result"&&result&&activeMod&&<ResultScreen mod={activeMod} result={result} form={resultForm} onHome={goHome} onNew={()=>setScreen("form")} unlocked={unlocked} onPaywall={openPaywall}/>}
         {screen==="demo"&&activeMod&&<DemoScreen mod={activeMod} onAnalyze={()=>handleSelect(activeMod)}/>}
         {screen==="history"&&<HistoryScreen history={history}/>}
-        {screen==="profile"&&<ProfileScreen history={history} unlocked={unlocked} onPaywall={openPaywall}/>}
+        {screen==="profile"&&<ProfileScreen history={history} unlocked={unlocked} onPaywall={openPaywall} onHistory={()=>goNav("history")}/>}
       </div>
 
       {/* BOTTOM NAV */}
